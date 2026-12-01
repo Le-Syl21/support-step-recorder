@@ -33,7 +33,7 @@ evdev = "0.13"
 # que xcap (évite un conflit de bibliothèque native).
 # ashpd sur l'exécuteur async-io : un réacteur global (thread dédié) pilote l'IO
 # zbus, donc on peut bloquer depuis notre thread PipeWire sans runtime tokio.
-ashpd = { version = "0.13", default-features = false, features = ["async-io", "screencast"] }
+ashpd = { version = "0.14", default-features = false, features = ["async-io", "screencast"] }
 pipewire = "0.10"
 pollster = "1"
 
@@ -46,4 +46,4 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Wind
 # Capture par-fenêtre native macOS via ScreenCaptureKit.
 # La feature `macos_14_0` active `SCScreenshotManager` (l'API one-shot).
 [target.'cfg(target_os = "macos")'.dependencies]
-screencapturekit = { version = "11", features = ["macos_14_0"] }
+screencapturekit = { version = "12", features = ["macos_14_0"] }
