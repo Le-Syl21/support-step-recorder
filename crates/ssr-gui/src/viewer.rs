@@ -75,7 +75,7 @@ impl Viewer {
         // The canvas size is needed for the percentage, so measure it first.
         let toolbar_h = ui.spacing().interact_size.y + ui.spacing().item_spacing.y;
         let canvas_size = ui.available_size() - vec2(0.0, toolbar_h);
-        let fit = fit_scale(tex.size_vec2(), canvas_size, self.max_fit);
+        let fit = fit_scale(tex.resolution_vec2(), canvas_size, self.max_fit);
         let ppp = ui.ctx().pixels_per_point();
 
         ui.horizontal(|ui| {
@@ -158,7 +158,7 @@ impl Viewer {
     /// Paint the image in `rect` and react to the pointer on `resp`.
     pub fn canvas(&mut self, ui: &Ui, rect: Rect, resp: &Response, tex: &TextureHandle) {
         let p = pal(ui.ctx());
-        let img = tex.size_vec2();
+        let img = tex.resolution_vec2();
         let fit = fit_scale(img, rect.size(), self.max_fit);
         let ppp = ui.ctx().pixels_per_point();
 

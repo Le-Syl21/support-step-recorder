@@ -161,7 +161,7 @@ pub fn import_dialog(app: &mut App, ctx: &egui::Context) {
                                         );
                                         match thumb {
                                             Some(tex) => {
-                                                let img = tex.size_vec2();
+                                                let img = tex.resolution_vec2();
                                                 let k = (size.x / img.x).min(size.y / img.y);
                                                 let r = egui::Rect::from_center_size(
                                                     rect.center(),

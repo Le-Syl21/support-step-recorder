@@ -159,7 +159,7 @@ fn style(theme: Theme) -> Style {
     visuals.menu_corner_radius = CornerRadius::same(RADIUS_SMALL);
     visuals.extreme_bg_color = p.raised;
     visuals.faint_bg_color = p.raised;
-    visuals.code_bg_color = p.raised;
+    visuals.code.bg_color = p.raised;
     visuals.hyperlink_color = p.accent_text;
     visuals.warn_fg_color = p.warning;
     visuals.error_fg_color = p.record;

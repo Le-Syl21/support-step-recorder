@@ -296,7 +296,7 @@ fn step_row(
     painter.rect_filled(thumb_rect, CornerRadius::same(4), p.canvas);
     match thumb {
         Some(tex) => {
-            let img = tex.size_vec2();
+            let img = tex.resolution_vec2();
             let s = (thumb_size.x / img.x).min(thumb_size.y / img.y);
             let r = Rect::from_center_size(thumb_rect.center(), img * s);
             painter.image(
