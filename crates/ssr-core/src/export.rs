@@ -1,4 +1,5 @@
-//! Export d'une session : JSON, rapport HTML rejouable et archive ZIP.
+//! Export d'une session : JSON, rapport HTML rejouable et archive ZIP ;
+//! export d'un guide en ZIP, PDF ou Markdown ([`export_guide_as`]).
 //!
 //! Deux entrées : [`export_zip`] pour une [`Session`] brute (API historique)
 //! et [`export_guide`] pour un guide édité (titres, consignes, ordre, images
@@ -14,7 +15,9 @@ use zip::ZipWriter;
 
 use crate::editor::GuideSnapshot;
 use crate::i18n::Lang;
+use crate::markdown::render_guide_markdown;
 use crate::model::{Action, Step, StepKind};
+use crate::pdf::render_guide_pdf;
 use crate::progress::Progress;
 use crate::project::{self, SaveError};
 use crate::session::Session;
@@ -81,16 +84,9 @@ pub fn export_guide(
     progress.set(lang.msg_building_html());
     let steps = project::numbered(&guide.steps);
     let assets = project::referenced_assets(&steps, &guide.assets)?;
-    let html = render_guide_html(
-        &GuideView {
-            title: &guide.metadata.title,
-            description: &guide.metadata.description,
-            date: guide_date(&guide.metadata.created_at),
-            steps: &steps,
-            show_elapsed: false,
-        },
-        lang,
-    );
+    let view = guide_view(guide, &steps);
+    let html = render_guide_html(&view, lang);
+    let markdown = render_guide_markdown(&view, lang, "");
     let json = serde_json::to_vec_pretty(&steps).map_err(io::Error::other)?;
 
     progress.set(lang.msg_compressing());
@@ -105,6 +101,8 @@ pub fn export_guide(
         zip.start_file("steps.json", text)
             .map_err(io::Error::other)?;
         zip.write_all(&json)?;
+        zip.start_file("guide.md", text).map_err(io::Error::other)?;
+        zip.write_all(markdown.as_bytes())?;
         for a in &assets {
             let bytes = guide.assets.read(a)?;
             zip.start_file(a.as_str(), raw).map_err(io::Error::other)?;
@@ -113,6 +111,142 @@ pub fn export_guide(
         zip.finish().map_err(io::Error::other)
     })?;
     Ok(())
+}
+
+/// The formats a guide can be exported to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum ExportFormat {
+    /// ZIP: HTML report with replay mode, `guide.md`, `steps.json`, images.
+    #[default]
+    Zip,
+    /// A single PDF file.
+    Pdf,
+    /// `name.md` plus its images in a `name_files/` folder next to it.
+    Markdown,
+}
+
+impl ExportFormat {
+    pub const ALL: [ExportFormat; 3] =
+        [ExportFormat::Zip, ExportFormat::Pdf, ExportFormat::Markdown];
+
+    /// File extension, without the dot.
+    pub fn ext(self) -> &'static str {
+        match self {
+            ExportFormat::Zip => "zip",
+            ExportFormat::Pdf => "pdf",
+            ExportFormat::Markdown => "md",
+        }
+    }
+
+    /// Stable identifier, for preferences.
+    pub fn code(self) -> &'static str {
+        match self {
+            ExportFormat::Zip => "zip",
+            ExportFormat::Pdf => "pdf",
+            ExportFormat::Markdown => "markdown",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|f| f.code() == code)
+    }
+}
+
+/// Export a guide in `format` to `path` (see [`ExportFormat`]).
+pub fn export_guide_as(
+    guide: &GuideSnapshot,
+    path: &Path,
+    format: ExportFormat,
+    progress: &Progress,
+    lang: Lang,
+) -> Result<(), SaveError> {
+    match format {
+        ExportFormat::Zip => export_guide(guide, path, progress, lang),
+        ExportFormat::Pdf => export_guide_pdf(guide, path, progress, lang),
+        ExportFormat::Markdown => export_guide_markdown(guide, path, progress, lang),
+    }
+}
+
+/// Export a guide as one PDF file.
+pub fn export_guide_pdf(
+    guide: &GuideSnapshot,
+    path: &Path,
+    progress: &Progress,
+    lang: Lang,
+) -> Result<(), SaveError> {
+    progress.set(lang.pick("Création du PDF…", "Building the PDF…", "Creando el PDF…"));
+    let steps = project::numbered(&guide.steps);
+    project::referenced_assets(&steps, &guide.assets)?;
+    let pdf = render_guide_pdf(&guide_view(guide, &steps), lang, &|a| guide.assets.read(a))?;
+    project::write_atomically(path, |mut file| file.write_all(&pdf).map(|()| file))?;
+    Ok(())
+}
+
+/// The folder holding the images of an exported Markdown file:
+/// `guide.md` → `guide_files`.
+pub fn markdown_image_dir(md_path: &Path) -> std::path::PathBuf {
+    let stem = md_path
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "guide".into());
+    md_path.with_file_name(format!("{stem}_files"))
+}
+
+/// Export a guide as Markdown: the `.md` file, and the images it links to in
+/// a sibling `<name>_files/` folder (created or completed, never emptied).
+pub fn export_guide_markdown(
+    guide: &GuideSnapshot,
+    path: &Path,
+    progress: &Progress,
+    lang: Lang,
+) -> Result<(), SaveError> {
+    progress.set(lang.msg_building_html());
+    let mut steps = project::numbered(&guide.steps);
+    let assets = project::referenced_assets(&steps, &guide.assets)?;
+    // Images land flat in the folder (`assets/<sha>.webp` → `<sha>.webp`).
+    for step in &mut steps {
+        if let Some(name) = &mut step.screenshot {
+            *name = flat_name(name).to_owned();
+        }
+    }
+    let dir = markdown_image_dir(path);
+    let dir_name = dir
+        .file_name()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let prefix = if assets.is_empty() {
+        String::new()
+    } else {
+        format!("{dir_name}/")
+    };
+    let md = render_guide_markdown(&guide_view(guide, &steps), lang, &prefix);
+    if !assets.is_empty() {
+        fs::create_dir_all(&dir)?;
+        for a in &assets {
+            let bytes = guide.assets.read(a)?;
+            project::write_atomically(&dir.join(flat_name(a)), |mut file| {
+                file.write_all(&bytes).map(|()| file)
+            })?;
+        }
+    }
+    project::write_atomically(path, |mut file| {
+        file.write_all(md.as_bytes()).map(|()| file)
+    })?;
+    Ok(())
+}
+
+fn flat_name(asset: &str) -> &str {
+    asset.rsplit('/').next().unwrap_or(asset)
+}
+
+fn guide_view<'a>(guide: &'a GuideSnapshot, steps: &'a [Step]) -> GuideView<'a> {
+    GuideView {
+        title: &guide.metadata.title,
+        description: &guide.metadata.description,
+        date: guide_date(&guide.metadata.created_at),
+        steps,
+        show_elapsed: false,
+    }
 }
 
 /// The date shown under the title: the guide's creation, local time.
@@ -172,19 +306,7 @@ pub fn render_guide_html(view: &GuideView<'_>, lang: Lang) -> String {
 
     // Chaînes traduites injectées dans le gabarit.
     let lang_code = lang.code();
-    let t_subtitle = if view.show_elapsed {
-        lang.pick(
-            "étape(s) — enregistré le",
-            "step(s) — recorded on",
-            "paso(s) — grabado el",
-        )
-    } else {
-        lang.pick(
-            "étape(s) — guide créé le",
-            "step(s) — guide created on",
-            "paso(s) — guía creada el",
-        )
-    };
+    let t_subtitle = subtitle(view.show_elapsed, lang);
     let t_replay = lang.pick("Mode relecture", "Replay mode", "Modo de reproducción");
     let t_prev = lang.pick("Précédent", "Previous", "Anterior");
     let t_next = lang.pick("Suivant", "Next", "Siguiente");
@@ -309,6 +431,40 @@ pub fn render_guide_html(view: &GuideView<'_>, lang: Lang) -> String {
     )
 }
 
+/// "step(s) — recorded on" / "step(s) — guide created on", shown between
+/// the step count and the date.
+pub(crate) fn subtitle(show_elapsed: bool, lang: Lang) -> &'static str {
+    if show_elapsed {
+        lang.pick(
+            "étape(s) — enregistré le",
+            "step(s) — recorded on",
+            "paso(s) — grabado el",
+        )
+    } else {
+        lang.pick(
+            "étape(s) — guide créé le",
+            "step(s) — guide created on",
+            "paso(s) — guía creada el",
+        )
+    }
+}
+
+/// The small line under a step title: elapsed time (raw sessions only) and
+/// the window the action happened in. Plain text, not escaped.
+pub(crate) fn step_context(step: &Step, show_elapsed: bool) -> String {
+    let mut parts = Vec::new();
+    if show_elapsed {
+        parts.push(format!("⏱ {:.1}s", step.elapsed_ms as f64 / 1000.0));
+    }
+    if let Some(w) = &step.window {
+        parts.push(format!(
+            "{} · PID {} · {}×{}",
+            w.app_name, w.pid, w.width, w.height
+        ));
+    }
+    parts.join(" — ")
+}
+
 fn render_step(step: &Step, number: usize, lang: Lang, show_elapsed: bool) -> String {
     let typed = matches!(step.action, Action::Text { .. }) && step.kind == StepKind::Captured;
     let class = if typed { "step typed" } else { "step" };
@@ -316,23 +472,11 @@ fn render_step(step: &Step, number: usize, lang: Lang, show_elapsed: bool) -> St
     // langue du rapport (indépendante de la langue d'enregistrement).
     let desc = step.display_title(lang);
 
-    let mut ctx_parts = Vec::new();
-    if show_elapsed {
-        ctx_parts.push(format!("⏱ {:.1}s", step.elapsed_ms as f64 / 1000.0));
-    }
-    if let Some(w) = &step.window {
-        ctx_parts.push(format!(
-            "{} · PID {} · {}×{}",
-            escape(&w.app_name),
-            w.pid,
-            w.width,
-            w.height
-        ));
-    }
-    let ctx = if ctx_parts.is_empty() {
+    let ctx = step_context(step, show_elapsed);
+    let ctx = if ctx.is_empty() {
         String::new()
     } else {
-        format!("<p class=\"ctx\">{}</p>", ctx_parts.join(" — "))
+        format!("<p class=\"ctx\">{}</p>", escape(&ctx))
     };
 
     let notes = if step.notes.trim().is_empty() {

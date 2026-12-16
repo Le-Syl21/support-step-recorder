@@ -1,6 +1,7 @@
 //! Build sample data with dummy content: two v0.2.0-style recordings
 //! (`recording-alpha.zip`, `recording-beta.zip`) and the guide merged and
-//! edited from them (`master.ssrproj` + `master.zip`).
+//! edited from them (`master.ssrproj`, exported as `master.zip`, `master.pdf`
+//! and `master.md` + `master_files/`).
 //!
 //! ```bash
 //! cargo run -p support-step-recorder-core --example sample_guide -- out/
@@ -180,6 +181,16 @@ fn main() {
         Lang::En,
     )
     .unwrap();
+    for format in [export::ExportFormat::Pdf, export::ExportFormat::Markdown] {
+        export::export_guide_as(
+            &doc.snapshot(),
+            &out.join(format!("master.{}", format.ext())),
+            format,
+            &Progress::new(),
+            Lang::En,
+        )
+        .unwrap();
+    }
     doc.close();
     let _ = fs::remove_dir_all(&base);
     println!("Written to {}", out.display());

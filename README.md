@@ -22,8 +22,9 @@ On every click, `ssr` captures the relevant window, records the **mouse button**
 aggregates **typed text** between clicks, and — when available — the **active
 window** info. When you stop, you land in the **guide editor**: rename and
 describe steps, reorder or delete them, combine several recordings, then save an
-editable **project** (`.ssrproj`) and export a `.zip` bundling the screenshots, a
-`steps.json`, and a self-contained, replayable **HTML report**.
+editable **project** (`.ssrproj`) and export it: a `.zip` bundling the
+screenshots, a `steps.json`, a Markdown copy and a self-contained, replayable
+**HTML report**; a **PDF**; or **Markdown** with its images, ready for a wiki.
 
 The interface is available in **English and French** (auto-detected from your
 locale, switchable with the `FR`/`EN` button).
@@ -79,13 +80,16 @@ Input and screen capture are abstracted behind backends, chosen at compile time
    Rename steps, add instructions, reorder, delete, import steps from other
    recordings (**Import…**), add images.
 4. **Save project** (Ctrl+S) writes an editable `.ssrproj`; **Export guide…**
-   (Ctrl+E) writes the shareable `.zip`. Both write a temporary file first and
-   replace the target only once complete.
+   writes a shareable `.zip`, `.pdf` or `.md` (Ctrl+E repeats the last format).
+   Files are written to a temporary file first and replace the target only once
+   complete.
 
 | File | Contents | Use |
 |---|---|---|
 | `.ssrproj` | `project.json`, `steps.json`, `assets/<sha256>.<ext>` | Reopen and keep editing |
-| `.zip` (export) | `report.html`, `steps.json`, the referenced images | Send to support / colleagues |
+| `.zip` (export) | `report.html`, `guide.md`, `steps.json`, the referenced images | Send to support / colleagues |
+| `.pdf` (export) | Title, introduction, numbered steps with notes and screenshots, a bookmark per step | Print, attach to a ticket |
+| `.md` + `name_files/` (export) | The guide in Markdown, images linked with relative paths | Paste into a wiki or docs repository |
 
 `ssr file.ssrproj` or `ssr recording.zip` opens a file at start. Imported
 archives are treated as untrusted: only `steps.json` and the images it names are
@@ -157,8 +161,9 @@ agrège le **texte saisi** entre deux clics et — quand c'est disponible — le
 infos de la **fenêtre active**. À l'arrêt, vous arrivez dans l'**éditeur de
 guide** : renommez et décrivez les étapes, réordonnez-les ou supprimez-les,
 combinez plusieurs enregistrements, puis enregistrez un **projet** éditable
-(`.ssrproj`) et exportez un `.zip` regroupant les captures, un `steps.json` et un
-**rapport HTML** autoportant et rejouable.
+(`.ssrproj`) et exportez-le : un `.zip` regroupant les captures, un `steps.json`,
+une copie Markdown et un **rapport HTML** autoportant et rejouable ; un **PDF** ;
+ou du **Markdown** avec ses images, prêt pour un wiki.
 
 L'interface est disponible en **français et anglais** (détectée depuis la locale,
 basculable via le bouton `FR`/`EN`).
@@ -218,13 +223,16 @@ compilation (`cfg`) et à l'exécution (Wayland ou non) :
    ailleurs. Renommez, ajoutez des consignes, réordonnez, supprimez, importez des
    étapes d'autres enregistrements (**Importer…**), ajoutez des images.
 4. **Enregistrer le projet** (Ctrl+S) écrit un `.ssrproj` éditable ; **Exporter le
-   guide…** (Ctrl+E) écrit le `.zip` à partager. Les deux écrivent d'abord un
-   fichier temporaire et ne remplacent la cible qu'une fois complet.
+   guide…** écrit un `.zip`, un `.pdf` ou un `.md` à partager (Ctrl+E refait le
+   dernier format). Chaque fichier est d'abord écrit à côté puis ne remplace la
+   cible qu'une fois complet.
 
 | Fichier | Contenu | Usage |
 |---|---|---|
 | `.ssrproj` | `project.json`, `steps.json`, `assets/<sha256>.<ext>` | Rouvrir et continuer l'édition |
-| `.zip` (export) | `report.html`, `steps.json`, les images référencées | Envoyer au support / à des collègues |
+| `.zip` (export) | `report.html`, `guide.md`, `steps.json`, les images référencées | Envoyer au support / à des collègues |
+| `.pdf` (export) | Titre, introduction, étapes numérotées avec consignes et captures, un signet par étape | Imprimer, joindre à un ticket |
+| `.md` + `nom_files/` (export) | Le guide en Markdown, images liées par chemins relatifs | Coller dans un wiki ou un dépôt de documentation |
 
 `ssr fichier.ssrproj` ou `ssr enregistrement.zip` ouvre un fichier au démarrage.
 Les archives importées sont considérées comme non fiables : seuls `steps.json` et

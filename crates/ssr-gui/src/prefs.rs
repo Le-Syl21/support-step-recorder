@@ -9,6 +9,7 @@
 
 use egui::ThemePreference;
 use serde::{Deserialize, Serialize};
+use ssr_core::export::ExportFormat;
 use ssr_core::Lang;
 
 use crate::theme;
@@ -28,6 +29,9 @@ pub struct Prefs {
     pub privacy_ack: bool,
     /// Folder of the last project / recording / export picked.
     pub last_dir: Option<String>,
+    /// Format of the last export ("zip", "pdf", "markdown"): what Ctrl+E
+    /// exports to.
+    pub export_format: Option<String>,
 }
 
 impl Default for Prefs {
@@ -38,6 +42,7 @@ impl Default for Prefs {
             lang: None,
             privacy_ack: false,
             last_dir: None,
+            export_format: None,
         }
     }
 }
@@ -95,6 +100,14 @@ impl Prefs {
         if let Some(d) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
             self.last_dir = Some(d.to_string_lossy().into_owned());
         }
+    }
+
+    /// The format Ctrl+E exports to: the last one used, ZIP at first.
+    pub fn export_format(&self) -> ExportFormat {
+        self.export_format
+            .as_deref()
+            .and_then(ExportFormat::from_code)
+            .unwrap_or_default()
     }
 
     pub fn zoom(&self) -> f32 {

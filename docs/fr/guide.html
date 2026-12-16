@@ -80,9 +80,20 @@ celui du système.</p>
 <tr><td><code>report.html</code></td><td>Le rapport, à ouvrir dans n'importe quel navigateur.</td></tr>
 <tr><td><code>step-0001.webp</code>, <code>step-0002.webp</code>…</td><td>Une capture par clic, au format WebP.</td></tr>
 <tr><td><code>steps.json</code></td><td>Les mêmes étapes en JSON, pour les scripts et les outils de tickets.</td></tr>
+<tr><td><code>guide.md</code></td><td>Le guide en Markdown (à partir de la version 0.5.0).</td></tr>
 </tbody></table></div>
 <p>La page HTML charge les images WebP posées à côté d'elle : décompressez toute l'archive avant d'ouvrir
 <code>report.html</code>.</p>
+
+<h2 id="formats">PDF et Markdown</h2>
+<p>À partir de la version 0.5.0, <strong>Exporter le guide…</strong> propose aussi :</p>
+<ul>
+<li><strong>PDF</strong> : un seul fichier A4 avec le titre, l'introduction, chaque étape numérotée avec ses consignes
+et sa capture, et un signet par étape. Prêt à imprimer ou à joindre à un ticket.</li>
+<li><strong>Markdown</strong> : un fichier <code>.md</code> et, à côté, un dossier <code>nom_files</code> qui contient
+les captures, liées par des chemins relatifs. Copiez les deux dans un wiki ou un dépôt de documentation.</li>
+</ul>
+<p><strong>Ctrl+E</strong> refait l'export dans le dernier format utilisé.</p>
 
 <h2>Lire le rapport</h2>
 <figure class="shot"><img src="../img/report-fr.webp" width="1200" height="900" loading="lazy" alt="Rapport HTML écrit par Support Step Recorder : étapes numérotées avec leur description et leur capture"><figcaption>Le rapport HTML tel que ssr l'écrit. La session est une courte démonstration construite avec le code de ssr (trois étapes sur ce site), pas un vrai cas de support.</figcaption></figure>

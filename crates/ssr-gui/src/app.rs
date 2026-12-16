@@ -11,6 +11,7 @@ use std::time::Duration;
 
 use eframe::egui;
 use ssr_core::editor::{EditError, EditKind};
+use ssr_core::export::ExportFormat;
 use ssr_core::import::{self, ImportLimits, ImportedRecording};
 use ssr_core::project::PROJECT_EXT;
 use ssr_core::workspace::{self, Recoverable, Workspace};
@@ -673,33 +674,65 @@ impl App {
         );
     }
 
-    /// Export the shareable ZIP (HTML report + JSON + images).
-    pub fn export_guide(&mut self) {
+    /// Export the guide in `format`: the ZIP to share (HTML report, Markdown,
+    /// JSON, images), a PDF, or Markdown with its images folder.
+    pub fn export_guide(&mut self, format: ExportFormat) {
         if self.is_busy() {
             return;
         }
         let Some(doc) = &self.doc else { return };
-        let name = format!("{}.zip", steps::file_stem(&doc.metadata().title));
+        let name = format!(
+            "{}.{}",
+            steps::file_stem(&doc.metadata().title),
+            format.ext()
+        );
+        let (title, filter) = match format {
+            ExportFormat::Zip => (
+                self.t(
+                    "Exporter le guide (ZIP + HTML)",
+                    "Export guide (ZIP + HTML)",
+                    "Exportar guía (ZIP + HTML)",
+                ),
+                self.t("Archive ZIP", "ZIP archive", "Archivo ZIP"),
+            ),
+            ExportFormat::Pdf => (
+                self.t(
+                    "Exporter le guide en PDF",
+                    "Export guide as PDF",
+                    "Exportar guía en PDF",
+                ),
+                self.t("Document PDF", "PDF document", "Documento PDF"),
+            ),
+            ExportFormat::Markdown => (
+                self.t(
+                    "Exporter le guide en Markdown",
+                    "Export guide as Markdown",
+                    "Exportar guía en Markdown",
+                ),
+                self.t("Fichier Markdown", "Markdown file", "Archivo Markdown"),
+            ),
+        };
         let mut d = self
             .dialog()
-            .set_title(self.t(
-                "Exporter le guide (ZIP + HTML)",
-                "Export guide (ZIP + HTML)",
-                "Exportar guía (ZIP + HTML)",
-            ))
+            .set_title(title)
             .set_file_name(name)
-            .add_filter(
-                self.t("Archive ZIP", "ZIP archive", "Archivo ZIP"),
-                &["zip"],
-            );
+            .add_filter(filter, &[format.ext()]);
         if let Some(dir) = doc.export_path().and_then(|p| p.parent()) {
             d = d.set_directory(dir);
         }
         let Some(mut path) = d.save_file() else {
             return;
         };
-        if path.extension().is_none() {
-            path.set_extension("zip");
+        // The format is the one picked in the menu: a typed name without the
+        // right extension gets it appended.
+        let has_ext = path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case(format.ext()));
+        if !has_ext {
+            let mut name = path.file_name().unwrap_or_default().to_os_string();
+            name.push(".");
+            name.push(format.ext());
+            path.set_file_name(name);
         }
         if doc.project_path() == Some(path.as_path()) {
             self.status = Status::ExportFailed(
@@ -712,6 +745,7 @@ impl App {
             );
             return;
         }
+        self.prefs.export_format = Some(format.code().to_owned());
         let snap = doc.snapshot();
         let lang = self.lang;
         self.spawn(
@@ -721,7 +755,7 @@ impl App {
                 "Exportando la guía…",
             ),
             Some(path.clone()),
-            move |progress| match export::export_guide(&snap, &path, progress, lang) {
+            move |progress| match export::export_guide_as(&snap, &path, format, progress, lang) {
                 Ok(()) => JobResult::Exported {
                     path,
                     revision: snap.revision,
@@ -1350,7 +1384,7 @@ impl App {
                 self.save_project(false);
             }
             if export {
-                self.export_guide();
+                self.export_guide(self.prefs.export_format());
             }
             if up {
                 self.move_selected(-1);

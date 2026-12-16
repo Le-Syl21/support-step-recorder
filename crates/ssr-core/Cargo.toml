@@ -24,6 +24,9 @@ zip.workspace = true
 chrono.workspace = true
 uuid.workspace = true
 sha2.workspace = true
+krilla = "0.8"
+skrifa = "0.42"
+epaint_default_fonts = "0.38"
 
 # Backend d'entrées pour Wayland (lecture de /dev/input).
 [target.'cfg(target_os = "linux")'.dependencies]

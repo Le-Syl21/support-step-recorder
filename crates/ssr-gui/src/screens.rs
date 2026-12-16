@@ -359,7 +359,7 @@ pub fn review_header(app: &mut App, root: &mut egui::Ui) {
         AddStep,
         Save,
         SaveAs,
-        Export,
+        Export(ssr_core::export::ExportFormat),
         Info,
         New,
         OpenProject,
@@ -461,21 +461,56 @@ pub fn review_header(app: &mut App, root: &mut egui::Ui) {
                         {
                             act.set(Some(Act::New));
                         }
-                        if widgets::button(
+                        let export = widgets::button(
                             ui,
                             Kind::Secondary,
                             Some(Icon::Report),
                             lang.pick("Exporter le guide…", "Export guide…", "Exportar la guía…"),
                         )
                         .on_hover_text(lang.pick(
-                            "ZIP à partager : rapport HTML, steps.json et captures (Ctrl+E). Ne remplace pas l'enregistrement du projet.",
-                            "ZIP to share: HTML report, steps.json and screenshots (Ctrl+E). Does not replace saving the project.",
-                            "ZIP para compartir: informe HTML, steps.json y capturas (Ctrl+E). No reemplaza el guardado del proyecto.",
-                        ))
-                        .clicked()
-                        {
-                            act.set(Some(Act::Export));
-                        }
+                            "Pour partager : ZIP (rapport HTML), PDF ou Markdown. Ctrl+E refait le dernier format. Ne remplace pas l'enregistrement du projet.",
+                            "To share: ZIP (HTML report), PDF or Markdown. Ctrl+E repeats the last format. Does not replace saving the project.",
+                            "Para compartir: ZIP (informe HTML), PDF o Markdown. Ctrl+E repite el último formato. No reemplaza el guardado del proyecto.",
+                        ));
+                        egui::Popup::menu(&export).show(|ui| {
+                            use ssr_core::export::ExportFormat;
+                            let item = |ui: &mut egui::Ui, f: ExportFormat, label: &str, hint: &str| {
+                                if ui.button(label).on_hover_text(hint).clicked() {
+                                    act.set(Some(Act::Export(f)));
+                                    ui.close();
+                                }
+                            };
+                            item(
+                                ui,
+                                ExportFormat::Zip,
+                                lang.pick("ZIP avec rapport HTML…", "ZIP with HTML report…", "ZIP con informe HTML…"),
+                                lang.pick(
+                                    "Rapport HTML rejouable, guide.md, steps.json et captures, dans une seule archive.",
+                                    "Replayable HTML report, guide.md, steps.json and screenshots, in one archive.",
+                                    "Informe HTML reproducible, guide.md, steps.json y capturas, en un solo archivo.",
+                                ),
+                            );
+                            item(
+                                ui,
+                                ExportFormat::Pdf,
+                                lang.pick("PDF…", "PDF…", "PDF…"),
+                                lang.pick(
+                                    "Un seul fichier à imprimer ou à envoyer.",
+                                    "One file to print or send.",
+                                    "Un solo archivo para imprimir o enviar.",
+                                ),
+                            );
+                            item(
+                                ui,
+                                ExportFormat::Markdown,
+                                lang.pick("Markdown…", "Markdown…", "Markdown…"),
+                                lang.pick(
+                                    "Pour un wiki : le fichier .md et ses images dans un dossier « nom_files » à côté.",
+                                    "For a wiki: the .md file and its images in a \"name_files\" folder next to it.",
+                                    "Para una wiki: el archivo .md y sus imágenes en una carpeta «nombre_files» al lado.",
+                                ),
+                            );
+                        });
                         let kind = if app.is_dirty() { Kind::Primary } else { Kind::Secondary };
                         if widgets::button(
                             ui,
@@ -579,9 +614,9 @@ pub fn review_header(app: &mut App, root: &mut egui::Ui) {
             app.commit_draft();
             app.save_project(true);
         }
-        Some(Act::Export) => {
+        Some(Act::Export(format)) => {
             app.commit_draft();
-            app.export_guide();
+            app.export_guide(format);
         }
         Some(Act::Info) => {
             if let Some(d) = &app.doc {

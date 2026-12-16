@@ -78,9 +78,20 @@ language selected when you save. The round button next to it cycles the theme: l
 <tr><td><code>report.html</code></td><td>The report, to open in any web browser.</td></tr>
 <tr><td><code>step-0001.webp</code>, <code>step-0002.webp</code>…</td><td>One screenshot per click, in WebP.</td></tr>
 <tr><td><code>steps.json</code></td><td>The same steps in JSON, for scripts and ticketing tools.</td></tr>
+<tr><td><code>guide.md</code></td><td>The guide in Markdown (from version 0.5.0 on).</td></tr>
 </tbody></table></div>
 <p>The HTML page loads the WebP files placed next to it: extract the whole archive before opening
 <code>report.html</code>.</p>
+
+<h2 id="formats">PDF and Markdown</h2>
+<p>From version 0.5.0 on, <strong>Export guide…</strong> also offers:</p>
+<ul>
+<li><strong>PDF</strong>: one A4 file with the title, the introduction, each numbered step with its instructions and
+screenshot, and a bookmark per step. Ready to print or attach to a ticket.</li>
+<li><strong>Markdown</strong>: a <code>.md</code> file and a <code>name_files</code> folder next to it holding the
+screenshots, linked with relative paths. Copy both into a wiki or a documentation repository.</li>
+</ul>
+<p><strong>Ctrl+E</strong> exports again in the last format used.</p>
 
 <h2>Reading the report</h2>
 <figure class="shot"><img src="img/report-en.webp" width="1200" height="900" loading="lazy" alt="HTML report written by Support Step Recorder: numbered steps with their description and screenshot"><figcaption>The HTML report as ssr writes it. The session is a short demo built with ssr's own code (three steps on this website), not a real support case.</figcaption></figure>

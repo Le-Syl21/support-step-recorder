@@ -353,3 +353,112 @@ fn legacy_session_export_still_works() {
         "a single session keeps its elapsed time"
     );
 }
+
+/// Every image link of a Markdown export, decoded back to a relative path.
+fn markdown_images(md: &str) -> Vec<String> {
+    md.lines()
+        .filter_map(|l| l.strip_prefix("!["))
+        .filter_map(|l| l.split_once("](").map(|(_, rest)| rest))
+        .map(|rest| rest.trim_end_matches(')').replace("%20", " "))
+        .collect()
+}
+
+/// Markdown export: one `.md` plus a `<name>_files/` folder holding exactly
+/// the images it links to.
+#[test]
+fn markdown_export_links_to_its_images() {
+    let scratch = Scratch::new("md");
+    let doc = merged_guide(&scratch);
+    let md_path = scratch.path("My guide.md");
+    export::export_guide_as(
+        &doc.snapshot(),
+        &md_path,
+        export::ExportFormat::Markdown,
+        &Progress::new(),
+        Lang::En,
+    )
+    .unwrap();
+    let md = std::fs::read_to_string(&md_path).unwrap();
+    assert!(md.starts_with("# "));
+    assert!(md.contains("\n## 1. "));
+    let links = markdown_images(&md);
+    let with_image = doc
+        .steps()
+        .iter()
+        .filter(|s| s.screenshot.is_some())
+        .count();
+    assert_eq!(links.len(), with_image);
+    for link in &links {
+        assert!(link.starts_with("My guide_files/"), "{link}");
+        assert!(scratch.path(link).is_file(), "{link} missing");
+    }
+    let mut on_disk: Vec<_> = std::fs::read_dir(scratch.path("My guide_files"))
+        .unwrap()
+        .flatten()
+        .map(|e| format!("My guide_files/{}", e.file_name().to_string_lossy()))
+        .collect();
+    on_disk.sort();
+    let mut linked = links.clone();
+    linked.sort();
+    linked.dedup();
+    assert_eq!(on_disk, linked);
+    doc.close();
+}
+
+/// The ZIP export carries the same Markdown, its links pointing at members.
+#[test]
+fn zip_export_carries_markdown() {
+    let scratch = Scratch::new("zip_md");
+    let doc = merged_guide(&scratch);
+    let zip = scratch.path("guide.zip");
+    export::export_guide(&doc.snapshot(), &zip, &Progress::new(), Lang::En).unwrap();
+    let names = zip_names(&zip);
+    let md = String::from_utf8(zip_member(&zip, "guide.md")).unwrap();
+    let links = markdown_images(&md);
+    assert!(!links.is_empty());
+    for link in links {
+        assert!(names.contains(&link), "{link} not in the archive");
+    }
+    doc.close();
+}
+
+/// PDF export: a complete file with one page per screen of content, written
+/// atomically like the other formats.
+#[test]
+fn pdf_export_writes_a_pdf() {
+    let scratch = Scratch::new("pdf");
+    let doc = merged_guide(&scratch);
+    let pdf = scratch.path("guide.pdf");
+    export::export_guide_as(
+        &doc.snapshot(),
+        &pdf,
+        export::ExportFormat::Pdf,
+        &Progress::new(),
+        Lang::Fr,
+    )
+    .unwrap();
+    let bytes = std::fs::read(&pdf).unwrap();
+    assert!(bytes.starts_with(b"%PDF-"));
+    assert!(bytes.trim_ascii_end().ends_with(b"%%EOF"));
+
+    // A missing image fails the export and leaves no partial file behind.
+    let snap = doc.snapshot();
+    let victim = snap
+        .steps
+        .iter()
+        .find_map(|s| s.screenshot.clone())
+        .unwrap();
+    std::fs::remove_file(snap.assets.path_of(&victim).unwrap()).unwrap();
+    let other = scratch.path("other.pdf");
+    let err = export::export_guide_as(
+        &snap,
+        &other,
+        export::ExportFormat::Pdf,
+        &Progress::new(),
+        Lang::En,
+    )
+    .unwrap_err();
+    assert!(matches!(err, ssr_core::project::SaveError::MissingAsset(_)));
+    assert!(!other.exists());
+    doc.close();
+}

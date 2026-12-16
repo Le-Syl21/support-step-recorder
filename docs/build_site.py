@@ -399,9 +399,20 @@ language selected when you save. The round button next to it cycles the theme: l
 <tr><td><code>report.html</code></td><td>The report, to open in any web browser.</td></tr>
 <tr><td><code>step-0001.webp</code>, <code>step-0002.webp</code>…</td><td>One screenshot per click, in WebP.</td></tr>
 <tr><td><code>steps.json</code></td><td>The same steps in JSON, for scripts and ticketing tools.</td></tr>
+<tr><td><code>guide.md</code></td><td>The guide in Markdown (from version 0.5.0 on).</td></tr>
 </tbody></table></div>
 <p>The HTML page loads the WebP files placed next to it: extract the whole archive before opening
 <code>report.html</code>.</p>
+
+<h2 id="formats">PDF and Markdown</h2>
+<p>From version 0.5.0 on, <strong>Export guide…</strong> also offers:</p>
+<ul>
+<li><strong>PDF</strong>: one A4 file with the title, the introduction, each numbered step with its instructions and
+screenshot, and a bookmark per step. Ready to print or attach to a ticket.</li>
+<li><strong>Markdown</strong>: a <code>.md</code> file and a <code>name_files</code> folder next to it holding the
+screenshots, linked with relative paths. Copy both into a wiki or a documentation repository.</li>
+</ul>
+<p><strong>Ctrl+E</strong> exports again in the last format used.</p>
 
 <h2>Reading the report</h2>
 {report_figure(lang)}
@@ -473,9 +484,20 @@ celui du système.</p>
 <tr><td><code>report.html</code></td><td>Le rapport, à ouvrir dans n'importe quel navigateur.</td></tr>
 <tr><td><code>step-0001.webp</code>, <code>step-0002.webp</code>…</td><td>Une capture par clic, au format WebP.</td></tr>
 <tr><td><code>steps.json</code></td><td>Les mêmes étapes en JSON, pour les scripts et les outils de tickets.</td></tr>
+<tr><td><code>guide.md</code></td><td>Le guide en Markdown (à partir de la version 0.5.0).</td></tr>
 </tbody></table></div>
 <p>La page HTML charge les images WebP posées à côté d'elle : décompressez toute l'archive avant d'ouvrir
 <code>report.html</code>.</p>
+
+<h2 id="formats">PDF et Markdown</h2>
+<p>À partir de la version 0.5.0, <strong>Exporter le guide…</strong> propose aussi :</p>
+<ul>
+<li><strong>PDF</strong> : un seul fichier A4 avec le titre, l'introduction, chaque étape numérotée avec ses consignes
+et sa capture, et un signet par étape. Prêt à imprimer ou à joindre à un ticket.</li>
+<li><strong>Markdown</strong> : un fichier <code>.md</code> et, à côté, un dossier <code>nom_files</code> qui contient
+les captures, liées par des chemins relatifs. Copiez les deux dans un wiki ou un dépôt de documentation.</li>
+</ul>
+<p><strong>Ctrl+E</strong> refait l'export dans le dernier format utilisé.</p>
 
 <h2>Lire le rapport</h2>
 {report_figure(lang)}
@@ -683,7 +705,9 @@ def faq_items(lang):
              "<p>Wayland does not give the click position or the active window to applications. The screenshot then "
              "comes from the window or screen you chose in the sharing dialog.</p>"),
             ("Can I add comments or edit steps?",
-             "<p>No. <code>ssr</code> records the steps as they happen and exports them as they are.</p>"),
+             "<p>Yes, since version 0.4.0. When you stop recording, the guide editor opens: rename steps, add "
+             "instructions, reorder or delete them, combine several recordings, then save the project "
+             "(<code>.ssrproj</code>) and export it.</p>"),
             ("Does it record video?",
              "<p>No. It takes one screenshot per click, saved as a WebP image.</p>"),
             ("Where are screenshots kept during a recording?",
@@ -725,7 +749,9 @@ def faq_items(lang):
          "<p>Wayland ne communique pas aux applications la position du clic ni la fenêtre active. La capture provient "
          "alors de la fenêtre ou de l'écran choisi dans la fenêtre de partage.</p>"),
         ("Peut-on ajouter des commentaires ou modifier les étapes ?",
-         "<p>Non. <code>ssr</code> enregistre les étapes telles qu'elles se déroulent et les exporte telles quelles.</p>"),
+         "<p>Oui, depuis la version 0.4.0. À l'arrêt de l'enregistrement, l'éditeur de guide s'ouvre : renommez les "
+         "étapes, ajoutez des consignes, réordonnez-les ou supprimez-les, combinez plusieurs enregistrements, puis "
+         "enregistrez le projet (<code>.ssrproj</code>) et exportez-le.</p>"),
         ("Enregistre-t-il une vidéo ?",
          "<p>Non. Il prend une capture par clic, enregistrée en image WebP.</p>"),
         ("Où sont gardées les captures pendant l'enregistrement ?",
@@ -754,7 +780,7 @@ come up most.</p>
 <tr><td><strong>Systems</strong></td><td>Windows only</td><td>Windows, macOS, Linux (X11 and Wayland)</td></tr>
 <tr><td><strong>Status</strong></td><td>Deprecated by Microsoft, to be removed from Windows</td><td>Open source, MIT licence</td></tr>
 <tr><td><strong>Capture</strong></td><td>Screenshot at each click</td><td>Screenshot at each click, plus typed text as steps</td></tr>
-<tr><td><strong>Output</strong></td><td>ZIP with an MHT report</td><td>ZIP with an HTML report, WebP screenshots and <code>steps.json</code></td></tr>
+<tr><td><strong>Output</strong></td><td>ZIP with an MHT report</td><td>ZIP with an HTML report, WebP screenshots and <code>steps.json</code>; or a PDF; or Markdown</td></tr>
 </tbody></table></div>
 
 <div class="faq">
@@ -772,7 +798,7 @@ puis les questions qui reviennent le plus.</p>
 <tr><td><strong>Systèmes</strong></td><td>Windows uniquement</td><td>Windows, macOS, Linux (X11 et Wayland)</td></tr>
 <tr><td><strong>Statut</strong></td><td>Déprécié par Microsoft, appelé à disparaître de Windows</td><td>Logiciel libre, licence MIT</td></tr>
 <tr><td><strong>Capture</strong></td><td>Capture à chaque clic</td><td>Capture à chaque clic, et texte saisi enregistré comme étape</td></tr>
-<tr><td><strong>Résultat</strong></td><td>ZIP avec un rapport MHT</td><td>ZIP avec un rapport HTML, des captures WebP et <code>steps.json</code></td></tr>
+<tr><td><strong>Résultat</strong></td><td>ZIP avec un rapport MHT</td><td>ZIP avec un rapport HTML, des captures WebP et <code>steps.json</code> ; ou un PDF ; ou du Markdown</td></tr>
 </tbody></table></div>
 
 <div class="faq">
