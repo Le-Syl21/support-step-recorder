@@ -387,3 +387,68 @@ fn multi_delete_and_move() {
     assert_eq!(doc.steps()[0].id, Some(ids[0]), "ids stable through moves");
     doc.close();
 }
+
+/// Cropping, highlighting and masking a screenshot make a new image; Undo
+/// brings the original back, and an edit that changes nothing is refused.
+#[test]
+fn screenshot_edits_are_new_images_and_undoable() {
+    use ssr_core::image_edit::{ImageEdits, Mark, PixelRect};
+
+    let scratch = Scratch::new("image-edit");
+    let mut doc = new_doc(&scratch);
+    let (original, _) = doc
+        .assets()
+        .put_checked(&png(40, 30, [200, 10, 10]), 1_000_000)
+        .unwrap();
+    let id = doc
+        .add_manual_step(0, "Shot", Some(original.clone()))
+        .unwrap();
+
+    let nothing = ImageEdits::default();
+    assert_eq!(doc.edit_screenshot(id, &nothing), Err(EditError::NoChange));
+
+    let edits = ImageEdits {
+        crop: Some(PixelRect {
+            x: 5,
+            y: 5,
+            w: 20,
+            h: 10,
+        }),
+        marks: vec![
+            Mark::Highlight(PixelRect {
+                x: 5,
+                y: 5,
+                w: 20,
+                h: 10,
+            }),
+            Mark::Mask(PixelRect {
+                x: 30,
+                y: 0,
+                w: 10,
+                h: 10,
+            }),
+        ],
+    };
+    doc.edit_screenshot(id, &edits).unwrap();
+    let edited = doc.step(id).unwrap().screenshot.clone().unwrap();
+    assert_ne!(edited, original);
+    assert!(doc.assets().contains(&original), "the original is kept");
+    let img = image::load_from_memory(&doc.assets().read(&edited).unwrap()).unwrap();
+    assert_eq!((img.width(), img.height()), (20, 10));
+    assert_eq!(doc.can_undo(), Some(EditKind::EditImage));
+
+    doc.undo().unwrap();
+    assert_eq!(
+        doc.step(id).unwrap().screenshot.as_deref(),
+        Some(original.as_str())
+    );
+    doc.redo().unwrap();
+    assert_eq!(
+        doc.step(id).unwrap().screenshot.as_deref(),
+        Some(edited.as_str())
+    );
+
+    let bare = doc.add_manual_step(1, "No image", None).unwrap();
+    assert_eq!(doc.edit_screenshot(bare, &edits), Err(EditError::NoChange));
+    doc.close();
+}

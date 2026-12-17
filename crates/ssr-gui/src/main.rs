@@ -13,6 +13,7 @@ mod chrome;
 mod dialogs;
 mod editor_sources;
 mod icons;
+mod image_editor;
 mod prefs;
 mod review;
 mod screens;

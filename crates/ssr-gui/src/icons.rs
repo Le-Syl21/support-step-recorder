@@ -53,6 +53,12 @@ pub enum Icon {
     Pencil,
     /// Import into the guide.
     Import,
+    /// Two crossed corner brackets: crop.
+    Crop,
+    /// A thick frame: highlight a region.
+    Highlight,
+    /// A filled block over lines of text: mask a region.
+    Mask,
 }
 
 impl Icon {
@@ -363,6 +369,34 @@ impl Icon {
                     stroke,
                 ));
                 line(at(-0.40, 0.20), at(0.40, 0.20));
+            }
+            Icon::Crop => {
+                painter.add(Shape::line(
+                    vec![at(-0.24, -0.42), at(-0.24, 0.24), at(0.42, 0.24)],
+                    stroke,
+                ));
+                painter.add(Shape::line(
+                    vec![at(-0.42, -0.24), at(0.24, -0.24), at(0.24, 0.42)],
+                    stroke,
+                ));
+            }
+            Icon::Highlight => {
+                painter.rect_stroke(
+                    Rect::from_min_max(at(-0.36, -0.30), at(0.36, 0.30)),
+                    s * 0.04,
+                    Stroke::new(w * 1.8, color),
+                    egui::StrokeKind::Middle,
+                );
+            }
+            Icon::Mask => {
+                for y in [-0.30, 0.30] {
+                    line(at(-0.42, y), at(0.42, y));
+                }
+                painter.rect_filled(
+                    Rect::from_min_max(at(-0.30, -0.14), at(0.30, 0.14)),
+                    s * 0.03,
+                    color,
+                );
             }
         }
     }

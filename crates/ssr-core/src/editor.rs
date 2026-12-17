@@ -20,7 +20,9 @@ use std::time::{Duration, Instant};
 use uuid::Uuid;
 
 use crate::assets::{self, AssetStore};
+use crate::capture::encode_webp;
 use crate::i18n::Lang;
+use crate::image_edit::{self, ImageEdits};
 use crate::import::{ImportError, ImportLimits, ImportedRecording};
 use crate::model::{Action, Step};
 use crate::project::{self, now_rfc3339, OpenedProject, ProjectMetadata, SourceArchive};
@@ -29,6 +31,9 @@ use crate::workspace::{RecoveryData, Workspace, RECOVERY_FILE};
 
 /// How many edits can be undone.
 pub const HISTORY_LIMIT: usize = 50;
+/// WebP quality of an edited screenshot: higher than a recording's, so a
+/// second encoding adds little loss to the first.
+const EDITED_QUALITY: f32 = 90.0;
 /// What replaces typed text that was redacted.
 pub const REDACTED: &str = "•••";
 
@@ -45,6 +50,8 @@ pub enum EditError {
     NoChange,
     /// Nothing to undo or redo.
     EmptyHistory,
+    /// The screenshot could not be read, decoded or written back.
+    Image(String),
 }
 
 impl fmt::Display for EditError {
@@ -57,6 +64,7 @@ impl fmt::Display for EditError {
             EditError::InvalidAsset(a) => write!(f, "invalid image reference {a}"),
             EditError::NoChange => write!(f, "nothing changed"),
             EditError::EmptyHistory => write!(f, "nothing to undo or redo"),
+            EditError::Image(e) => write!(f, "screenshot edit failed: {e}"),
         }
     }
 }
@@ -71,6 +79,7 @@ pub enum EditKind {
     AddStep,
     AttachImage,
     DetachImage,
+    EditImage,
     Delete,
     Move,
     Import,
@@ -97,6 +106,11 @@ impl EditKind {
                 "retirer la capture",
                 "remove screenshot",
                 "quitar la captura",
+            ),
+            EditKind::EditImage => lang.pick(
+                "modifier la capture",
+                "edit screenshot",
+                "editar la captura",
             ),
             EditKind::Delete => lang.pick("supprimer l'étape", "delete step", "eliminar el paso"),
             EditKind::Move => lang.pick("déplacer l'étape", "move step", "mover el paso"),
@@ -452,6 +466,36 @@ impl EditorDocument {
             return Err(EditError::NoChange);
         }
         self.edit(EditKind::AttachImage, |_, steps| {
+            steps[i].screenshot = Some(asset_ref);
+            Ok(())
+        })
+    }
+
+    /// Crop, highlight or mask the screenshot of a step. The result is a new
+    /// image of the workspace; the original stays there, so Undo restores it.
+    pub fn edit_screenshot(&mut self, id: Uuid, edits: &ImageEdits) -> Result<(), EditError> {
+        let i = self.index_of(id)?;
+        let current = self.steps[i]
+            .screenshot
+            .clone()
+            .ok_or(EditError::NoChange)?;
+        let bytes = self
+            .assets
+            .read(&current)
+            .map_err(|e| EditError::Image(e.to_string()))?;
+        let image = image::load_from_memory(&bytes)
+            .map_err(|e| EditError::Image(e.to_string()))?
+            .to_rgba8();
+        if !edits.changes(image.width(), image.height()) {
+            return Err(EditError::NoChange);
+        }
+        let edited = image_edit::apply(image, edits);
+        let webp = encode_webp(&edited, EDITED_QUALITY);
+        let (asset_ref, _) = self
+            .assets
+            .put(&webp, assets::ImageKind::Webp)
+            .map_err(|e| EditError::Image(e.to_string()))?;
+        self.edit(EditKind::EditImage, |_, steps| {
             steps[i].screenshot = Some(asset_ref);
             Ok(())
         })

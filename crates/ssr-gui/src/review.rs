@@ -756,6 +756,22 @@ fn properties(app: &mut App, ui: &mut egui::Ui, row: &StepRow) {
             if row.screenshot.is_some()
                 && widgets::button(
                     ui,
+                    Kind::Secondary,
+                    Some(Icon::Crop),
+                    lang.pick("Modifier la capture…", "Edit screenshot…", "Editar captura…"),
+                )
+                .on_hover_text(lang.pick(
+                    "Recadrer, encadrer en rouge ou masquer une partie de l'image",
+                    "Crop, frame a part in red or hide a part of the image",
+                    "Recortar, enmarcar en rojo u ocultar una parte de la imagen",
+                ))
+                .clicked()
+            {
+                act = 7;
+            }
+            if row.screenshot.is_some()
+                && widgets::button(
+                    ui,
                     Kind::Ghost,
                     Some(Icon::Minus),
                     lang.pick("Retirer la capture", "Remove screenshot", "Quitar captura"),
@@ -810,6 +826,13 @@ fn properties(app: &mut App, ui: &mut egui::Ui, row: &StepRow) {
         }
         6 => {
             app.edit(|d| d.redact_text(id));
+        }
+        7 => {
+            if let Some(asset) = row.screenshot.clone() {
+                app.commit_draft();
+                app.select(id);
+                app.image_editor = Some(crate::image_editor::ImageEditor::new(id, asset));
+            }
         }
         _ => {}
     }

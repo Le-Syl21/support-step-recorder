@@ -293,6 +293,8 @@ pub struct App {
     pub prefs: Prefs,
     pub viewer: Viewer,
     pub enlarged: Option<Viewer>,
+    /// The screenshot editor, while open.
+    pub image_editor: Option<crate::image_editor::ImageEditor>,
     /// Step count seen last frame, to follow new steps while recording.
     pub seen_rows: usize,
     limits: ImportLimits,
@@ -331,6 +333,7 @@ impl App {
             prefs,
             viewer: Viewer::default(),
             enlarged: None,
+            image_editor: None,
             seen_rows: 0,
             limits: ImportLimits::default(),
         };
@@ -1296,6 +1299,7 @@ impl App {
         self.textures.clear();
         self.viewer = Viewer::default();
         self.enlarged = None;
+        self.image_editor = None;
         self.seen_rows = 0;
         self.draft = None;
         self.dragging = None;
@@ -1337,6 +1341,7 @@ impl App {
             || self.notice.is_some()
             || self.is_busy()
             || self.enlarged.is_some()
+            || self.image_editor.is_some()
     }
 
     /// Up/Down (and Home/End) move through the steps; the editing shortcuts.
@@ -1521,6 +1526,7 @@ impl eframe::App for App {
         }
 
         dialogs::enlarged(self, &ctx);
+        crate::image_editor::show(self, &ctx);
         dialogs::unsaved_changes(self, &ctx);
         dialogs::privacy(self, &ctx);
         dialogs::guide_info(self, &ctx);
