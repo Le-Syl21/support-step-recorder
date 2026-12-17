@@ -414,6 +414,17 @@ screenshots, linked with relative paths. Copy both into a wiki or a documentatio
 </ul>
 <p><strong>Ctrl+E</strong> exports again in the last format used.</p>
 
+<h2 id="edit-screenshot">Editing a screenshot</h2>
+<p>From version 0.6.0 on, select a step in the guide editor and click <strong>Edit screenshot…</strong>:</p>
+<ul>
+<li><strong>Crop</strong>: drag over the part to keep. A new crop replaces the previous one.</li>
+<li><strong>Highlight</strong>: drag to draw a red frame around something.</li>
+<li><strong>Hide</strong>: drag over private data. The area is filled with a solid patch, not blurred, so what was
+under it cannot be recovered.</li>
+</ul>
+<p><strong>Apply</strong> saves everything as one change: <strong>Ctrl+Z</strong> brings the original screenshot
+back. Exports use the edited image.</p>
+
 <h2>Reading the report</h2>
 {report_figure(lang)}
 <ul>
@@ -498,6 +509,18 @@ et sa capture, et un signet par étape. Prêt à imprimer ou à joindre à un ti
 les captures, liées par des chemins relatifs. Copiez les deux dans un wiki ou un dépôt de documentation.</li>
 </ul>
 <p><strong>Ctrl+E</strong> refait l'export dans le dernier format utilisé.</p>
+
+<h2 id="edit-screenshot">Modifier une capture</h2>
+<p>À partir de la version 0.6.0, sélectionnez une étape dans l'éditeur de guide et cliquez sur <strong>Modifier la
+capture…</strong> :</p>
+<ul>
+<li><strong>Recadrer</strong> : tracez la partie à garder. Un nouveau recadrage remplace le précédent.</li>
+<li><strong>Encadrer</strong> : tracez un cadre rouge autour d'un élément.</li>
+<li><strong>Masquer</strong> : tracez sur une donnée privée. La zone est recouverte d'un aplat, pas floutée : ce qu'il
+y avait dessous ne peut pas être retrouvé.</li>
+</ul>
+<p><strong>Appliquer</strong> enregistre le tout en une seule modification : <strong>Ctrl+Z</strong> rend la capture
+d'origine. Les exports utilisent l'image modifiée.</p>
 
 <h2>Lire le rapport</h2>
 {report_figure(lang)}
