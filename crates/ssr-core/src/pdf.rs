@@ -24,7 +24,7 @@ use krilla::Document;
 use skrifa::instance::{LocationRef, Size as FontSize};
 use skrifa::{FontRef, MetadataProvider};
 
-use crate::export::{step_context, subtitle, GuideView};
+use crate::export::GuideView;
 use crate::i18n::Lang;
 use crate::model::{Action, Step, StepKind};
 
@@ -212,13 +212,9 @@ fn header_block(tf: &Typeface, view: &GuideView<'_>, lang: Lang) -> Block {
     let mut b = BlockBuilder::new(tf);
     b.paragraph(view.title, 0.0, 20.0, ACCENT);
     b.gap(2.0);
-    let meta = format!(
-        "{} {} {}",
-        view.steps.len(),
-        subtitle(view.show_elapsed, lang),
-        view.date
-    );
-    b.paragraph(&meta, 0.0, 9.0, MUTED);
+    if let Some(summary) = view.summary(lang) {
+        b.paragraph(&summary, 0.0, 9.0, MUTED);
+    }
     b.gap(8.0);
     b.items.push(Item::Rule { y: b.y });
     b.gap(14.0);
@@ -231,13 +227,13 @@ fn header_block(tf: &Typeface, view: &GuideView<'_>, lang: Lang) -> Block {
 
 fn step_block(
     tf: &Typeface,
+    view: &GuideView<'_>,
     step: &Step,
     lang: Lang,
-    show_elapsed: bool,
     read_asset: &dyn Fn(&str) -> io::Result<Vec<u8>>,
 ) -> io::Result<Block> {
     let typed = matches!(step.action, Action::Text { .. }) && step.kind == StepKind::Captured;
-    let title = step.display_title(lang);
+    let title = view.step_title(step, lang).unwrap_or_default();
     let mut b = BlockBuilder::new(tf);
     b.items.push(Item::Badge {
         y: BADGE_R + 1.0,
@@ -248,7 +244,7 @@ fn step_block(
     b.paragraph(&title, STEP_INDENT, 12.5, TEXT);
     // The badge is taller than a single title line.
     b.y = b.y.max(2.0 * BADGE_R + 2.0);
-    let ctx = step_context(step, show_elapsed);
+    let ctx = view.step_context(step);
     if !ctx.is_empty() {
         b.paragraph(&ctx, STEP_INDENT, 8.5, MUTED);
     }
@@ -272,7 +268,7 @@ fn step_block(
         b.gap(h);
     }
     b.gap(22.0);
-    Ok(b.finish(Some(format!("{}. {title}", step.index))))
+    Ok(b.finish(Some(view.step_heading(step, lang))))
 }
 
 fn fill(color: (u8, u8, u8)) -> Fill {
@@ -406,7 +402,7 @@ pub fn render_guide_pdf(
     let tf = Typeface::new()?;
     let mut blocks = vec![header_block(&tf, view, lang)];
     for step in view.steps {
-        blocks.push(step_block(&tf, step, lang, view.show_elapsed, read_asset)?);
+        blocks.push(step_block(&tf, view, step, lang, read_asset)?);
     }
     let places = paginate(&blocks);
     let pages = places.last().map_or(1, |(p, _)| p + 1);
@@ -433,17 +429,19 @@ pub fn render_guide_pdf(
                 ));
             }
         }
-        let footer = format!("{footer_title} — {} / {pages}", page_idx + 1);
-        let w = tf.width(&footer, 8.0);
-        draw_text(
-            &mut s,
-            &tf,
-            (PAGE_W - w) / 2.0,
-            PAGE_H - MARGIN / 2.0,
-            8.0,
-            MUTED,
-            &footer,
-        );
+        if view.options.footer {
+            let footer = format!("{footer_title} — {} / {pages}", page_idx + 1);
+            let w = tf.width(&footer, 8.0);
+            draw_text(
+                &mut s,
+                &tf,
+                (PAGE_W - w) / 2.0,
+                PAGE_H - MARGIN / 2.0,
+                8.0,
+                MUTED,
+                &footer,
+            );
+        }
         s.finish();
         page.finish();
     }

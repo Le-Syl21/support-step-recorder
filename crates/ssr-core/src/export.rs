@@ -1,5 +1,6 @@
 //! Export d'une session : JSON, rapport HTML rejouable et archive ZIP ;
-//! export d'un guide en ZIP, PDF ou Markdown ([`export_guide_as`]).
+//! export d'un guide en ZIP, PDF, Word, PowerPoint ou Markdown
+//! ([`export_guide_as`]).
 //!
 //! Deux entrées : [`export_zip`] pour une [`Session`] brute (API historique)
 //! et [`export_guide`] pour un guide édité (titres, consignes, ordre, images
@@ -10,14 +11,18 @@ use std::fs;
 use std::io::{self, Write};
 use std::path::Path;
 
+use serde::{Deserialize, Serialize};
 use zip::write::SimpleFileOptions;
 use zip::ZipWriter;
 
+use crate::assets::{convert_image, ImageKind};
+use crate::docx::write_guide_docx;
 use crate::editor::GuideSnapshot;
 use crate::i18n::Lang;
 use crate::markdown::render_guide_markdown;
 use crate::model::{Action, Step, StepKind};
 use crate::pdf::render_guide_pdf;
+use crate::pptx::write_guide_pptx;
 use crate::progress::Progress;
 use crate::project::{self, SaveError};
 use crate::session::Session;
@@ -78,13 +83,17 @@ pub fn export_zip(
 pub fn export_guide(
     guide: &GuideSnapshot,
     zip_path: &Path,
+    options: &ExportOptions,
     progress: &Progress,
     lang: Lang,
 ) -> Result<(), SaveError> {
     progress.set(lang.msg_building_html());
-    let steps = project::numbered(&guide.steps);
+    let mut steps = project::numbered(&guide.steps);
     let assets = project::referenced_assets(&steps, &guide.assets)?;
-    let view = guide_view(guide, &steps);
+    for name in steps.iter_mut().filter_map(|s| s.screenshot.as_mut()) {
+        *name = options.images.rename(name);
+    }
+    let view = guide_view(guide, &steps, options);
     let html = render_guide_html(&view, lang);
     let markdown = render_guide_markdown(&view, lang, "");
     let json = serde_json::to_vec_pretty(&steps).map_err(io::Error::other)?;
@@ -104,8 +113,9 @@ pub fn export_guide(
         zip.start_file("guide.md", text).map_err(io::Error::other)?;
         zip.write_all(markdown.as_bytes())?;
         for a in &assets {
-            let bytes = guide.assets.read(a)?;
-            zip.start_file(a.as_str(), raw).map_err(io::Error::other)?;
+            let bytes = options.images.convert(guide.assets.read(a)?)?;
+            zip.start_file(options.images.rename(a), raw)
+                .map_err(io::Error::other)?;
             zip.write_all(&bytes)?;
         }
         zip.finish().map_err(io::Error::other)
@@ -121,19 +131,31 @@ pub enum ExportFormat {
     Zip,
     /// A single PDF file.
     Pdf,
+    /// A Word document (.docx).
+    Word,
+    /// A PowerPoint presentation (.pptx): one screenshot per slide, the rest
+    /// in the speaker notes.
+    PowerPoint,
     /// `name.md` plus its images in a `name_files/` folder next to it.
     Markdown,
 }
 
 impl ExportFormat {
-    pub const ALL: [ExportFormat; 3] =
-        [ExportFormat::Zip, ExportFormat::Pdf, ExportFormat::Markdown];
+    pub const ALL: [ExportFormat; 5] = [
+        ExportFormat::Zip,
+        ExportFormat::Pdf,
+        ExportFormat::Word,
+        ExportFormat::PowerPoint,
+        ExportFormat::Markdown,
+    ];
 
     /// File extension, without the dot.
     pub fn ext(self) -> &'static str {
         match self {
             ExportFormat::Zip => "zip",
             ExportFormat::Pdf => "pdf",
+            ExportFormat::Word => "docx",
+            ExportFormat::PowerPoint => "pptx",
             ExportFormat::Markdown => "md",
         }
     }
@@ -143,6 +165,8 @@ impl ExportFormat {
         match self {
             ExportFormat::Zip => "zip",
             ExportFormat::Pdf => "pdf",
+            ExportFormat::Word => "docx",
+            ExportFormat::PowerPoint => "pptx",
             ExportFormat::Markdown => "markdown",
         }
     }
@@ -152,32 +176,136 @@ impl ExportFormat {
     }
 }
 
+/// The format of the images of an export. Word and PowerPoint read no WebP:
+/// they get PNG in its place. A PDF has its own (JPEG, at print size).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ImageFormat {
+    /// As they are in the guide: WebP for a screenshot.
+    #[default]
+    Original,
+    Png,
+    Jpeg,
+}
+
+impl ImageFormat {
+    pub const ALL: [ImageFormat; 3] = [ImageFormat::Original, ImageFormat::Png, ImageFormat::Jpeg];
+
+    pub(crate) fn kind(self) -> Option<ImageKind> {
+        match self {
+            ImageFormat::Original => None,
+            ImageFormat::Png => Some(ImageKind::Png),
+            ImageFormat::Jpeg => Some(ImageKind::Jpeg),
+        }
+    }
+
+    /// `assets/ab.webp` → `assets/ab.png`.
+    fn rename(self, asset: &str) -> String {
+        match (self.kind(), asset.rsplit_once('.')) {
+            (Some(kind), Some((stem, _))) => format!("{stem}.{}", kind.ext()),
+            _ => asset.to_owned(),
+        }
+    }
+
+    fn convert(self, bytes: Vec<u8>) -> io::Result<Vec<u8>> {
+        match self.kind() {
+            Some(kind) => convert_image(bytes, kind),
+            None => Ok(bytes),
+        }
+    }
+}
+
+/// What an exported guide shows. Titles and instructions written by hand are
+/// always there; so is everything in the `steps.json` of the ZIP, which is
+/// what the application opens again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ExportOptions {
+    pub images: ImageFormat,
+    /// The application of each step, and its process number.
+    pub app_name: bool,
+    /// The size of its window.
+    pub window_size: bool,
+    /// The generated descriptions ("Left click on…").
+    pub descriptions: bool,
+    /// The number of steps and the date, under the title.
+    pub summary: bool,
+    /// The page footer (PDF, Word).
+    pub footer: bool,
+}
+
+impl Default for ExportOptions {
+    fn default() -> Self {
+        Self {
+            images: ImageFormat::default(),
+            app_name: true,
+            window_size: true,
+            descriptions: true,
+            summary: true,
+            footer: true,
+        }
+    }
+}
+
 /// Export a guide in `format` to `path` (see [`ExportFormat`]).
 pub fn export_guide_as(
     guide: &GuideSnapshot,
     path: &Path,
     format: ExportFormat,
+    options: &ExportOptions,
     progress: &Progress,
     lang: Lang,
 ) -> Result<(), SaveError> {
     match format {
-        ExportFormat::Zip => export_guide(guide, path, progress, lang),
-        ExportFormat::Pdf => export_guide_pdf(guide, path, progress, lang),
-        ExportFormat::Markdown => export_guide_markdown(guide, path, progress, lang),
+        ExportFormat::Zip => export_guide(guide, path, options, progress, lang),
+        ExportFormat::Pdf => export_guide_pdf(guide, path, options, progress, lang),
+        ExportFormat::Word | ExportFormat::PowerPoint => {
+            export_guide_office(guide, path, format, options, progress, lang)
+        }
+        ExportFormat::Markdown => export_guide_markdown(guide, path, options, progress, lang),
     }
+}
+
+/// Export a guide as a Word document or a PowerPoint presentation.
+fn export_guide_office(
+    guide: &GuideSnapshot,
+    path: &Path,
+    format: ExportFormat,
+    options: &ExportOptions,
+    progress: &Progress,
+    lang: Lang,
+) -> Result<(), SaveError> {
+    progress.set(lang.pick(
+        "Création du document…",
+        "Building the document…",
+        "Creando el documento…",
+    ));
+    let steps = project::numbered(&guide.steps);
+    project::referenced_assets(&steps, &guide.assets)?;
+    let view = guide_view(guide, &steps, options);
+    let write = match format {
+        ExportFormat::PowerPoint => write_guide_pptx,
+        _ => write_guide_docx,
+    };
+    project::write_atomically(path, |file| {
+        write(&view, lang, &|a| guide.assets.read(a), file)
+    })?;
+    Ok(())
 }
 
 /// Export a guide as one PDF file.
 pub fn export_guide_pdf(
     guide: &GuideSnapshot,
     path: &Path,
+    options: &ExportOptions,
     progress: &Progress,
     lang: Lang,
 ) -> Result<(), SaveError> {
     progress.set(lang.pick("Création du PDF…", "Building the PDF…", "Creando el PDF…"));
     let steps = project::numbered(&guide.steps);
     project::referenced_assets(&steps, &guide.assets)?;
-    let pdf = render_guide_pdf(&guide_view(guide, &steps), lang, &|a| guide.assets.read(a))?;
+    let view = guide_view(guide, &steps, options);
+    let pdf = render_guide_pdf(&view, lang, &|a| guide.assets.read(a))?;
     project::write_atomically(path, |mut file| file.write_all(&pdf).map(|()| file))?;
     Ok(())
 }
@@ -197,6 +325,7 @@ pub fn markdown_image_dir(md_path: &Path) -> std::path::PathBuf {
 pub fn export_guide_markdown(
     guide: &GuideSnapshot,
     path: &Path,
+    options: &ExportOptions,
     progress: &Progress,
     lang: Lang,
 ) -> Result<(), SaveError> {
@@ -206,7 +335,7 @@ pub fn export_guide_markdown(
     // Images land flat in the folder (`assets/<sha>.webp` → `<sha>.webp`).
     for step in &mut steps {
         if let Some(name) = &mut step.screenshot {
-            *name = flat_name(name).to_owned();
+            *name = options.images.rename(flat_name(name));
         }
     }
     let dir = markdown_image_dir(path);
@@ -219,12 +348,14 @@ pub fn export_guide_markdown(
     } else {
         format!("{dir_name}/")
     };
-    let md = render_guide_markdown(&guide_view(guide, &steps), lang, &prefix);
+    let view = guide_view(guide, &steps, options);
+    let md = render_guide_markdown(&view, lang, &prefix);
     if !assets.is_empty() {
         fs::create_dir_all(&dir)?;
         for a in &assets {
-            let bytes = guide.assets.read(a)?;
-            project::write_atomically(&dir.join(flat_name(a)), |mut file| {
+            let bytes = options.images.convert(guide.assets.read(a)?)?;
+            let name = options.images.rename(flat_name(a));
+            project::write_atomically(&dir.join(name), |mut file| {
                 file.write_all(&bytes).map(|()| file)
             })?;
         }
@@ -239,13 +370,18 @@ fn flat_name(asset: &str) -> &str {
     asset.rsplit('/').next().unwrap_or(asset)
 }
 
-fn guide_view<'a>(guide: &'a GuideSnapshot, steps: &'a [Step]) -> GuideView<'a> {
+fn guide_view<'a>(
+    guide: &'a GuideSnapshot,
+    steps: &'a [Step],
+    options: &ExportOptions,
+) -> GuideView<'a> {
     GuideView {
         title: &guide.metadata.title,
         description: &guide.metadata.description,
         date: guide_date(&guide.metadata.created_at),
         steps,
         show_elapsed: false,
+        options: *options,
     }
 }
 
@@ -268,6 +404,73 @@ pub struct GuideView<'a> {
     /// faux pour un guide qui peut mêler plusieurs enregistrements (un temps
     /// « global » y serait faux).
     pub show_elapsed: bool,
+    pub options: ExportOptions,
+}
+
+impl GuideView<'_> {
+    /// The line under the title: how many steps, and when. `None` when the
+    /// options leave it out.
+    pub(crate) fn summary(&self, lang: Lang) -> Option<String> {
+        self.options.summary.then(|| {
+            format!(
+                "{} {} {}",
+                self.steps.len(),
+                subtitle(self.show_elapsed, lang),
+                self.date
+            )
+        })
+    }
+
+    /// The title of a step: the one written in the editor, else the generated
+    /// one. `None` when the options leave the generated ones out.
+    pub(crate) fn step_title(&self, step: &Step, lang: Lang) -> Option<String> {
+        if let Some(title) = step.custom_title() {
+            return Some(title.to_owned());
+        }
+        if !self.options.descriptions {
+            return None;
+        }
+        // The generated title names the application too, after the window.
+        let mut step = step.clone();
+        if let Some(w) = &mut step.window {
+            if !self.options.app_name && !w.title.is_empty() {
+                w.app_name.clear();
+            }
+        }
+        Some(step.auto_title(lang))
+    }
+
+    /// The title of a step where one is needed: at worst, its number.
+    pub(crate) fn step_heading(&self, step: &Step, lang: Lang) -> String {
+        let number = step.index;
+        match self.step_title(step, lang) {
+            Some(title) => format!("{number}. {title}"),
+            None => format!("{} {number}", lang.pick("Étape", "Step", "Paso")),
+        }
+    }
+
+    /// The small line under a step title: elapsed time (raw sessions only) and
+    /// the window the action happened in. Plain text, not escaped; empty when
+    /// there is nothing to say.
+    pub(crate) fn step_context(&self, step: &Step) -> String {
+        let mut parts = Vec::new();
+        if self.show_elapsed {
+            parts.push(format!("⏱ {:.1}s", step.elapsed_ms as f64 / 1000.0));
+        }
+        if let Some(w) = &step.window {
+            let mut about = Vec::new();
+            if self.options.app_name {
+                about.push(format!("{} · PID {}", w.app_name, w.pid));
+            }
+            if self.options.window_size {
+                about.push(format!("{}×{}", w.width, w.height));
+            }
+            if !about.is_empty() {
+                parts.push(about.join(" · "));
+            }
+        }
+        parts.join(" — ")
+    }
 }
 
 /// Construit le rapport HTML autoportant (steps + lecteur de relecture).
@@ -279,6 +482,7 @@ pub fn render_html(session: &Session, lang: Lang) -> String {
             date: session.started_at.format("%Y-%m-%d %H:%M:%S").to_string(),
             steps: &session.steps,
             show_elapsed: true,
+            options: ExportOptions::default(),
         },
         lang,
     )
@@ -289,11 +493,13 @@ pub fn render_html(session: &Session, lang: Lang) -> String {
 pub fn render_guide_html(view: &GuideView<'_>, lang: Lang) -> String {
     let mut steps_html = String::new();
     for (i, step) in view.steps.iter().enumerate() {
-        steps_html.push_str(&render_step(step, i + 1, lang, view.show_elapsed));
+        steps_html.push_str(&render_step(view, step, i + 1, lang));
     }
 
-    let date = &view.date;
-    let count = view.steps.len();
+    let meta = view
+        .summary(lang)
+        .map(|s| format!("<div class=\"meta\">{}</div>", escape(&s)))
+        .unwrap_or_default();
     let title = escape(view.title);
     let intro = if view.description.trim().is_empty() {
         String::new()
@@ -306,7 +512,6 @@ pub fn render_guide_html(view: &GuideView<'_>, lang: Lang) -> String {
 
     // Chaînes traduites injectées dans le gabarit.
     let lang_code = lang.code();
-    let t_subtitle = subtitle(view.show_elapsed, lang);
     let t_replay = lang.pick("Mode relecture", "Replay mode", "Modo de reproducción");
     let t_prev = lang.pick("Précédent", "Previous", "Anterior");
     let t_next = lang.pick("Suivant", "Next", "Siguiente");
@@ -376,7 +581,7 @@ pub fn render_guide_html(view: &GuideView<'_>, lang: Lang) -> String {
 <div class="topbar">
   <header>
     <h1>{title}</h1>
-    <div class="meta">{count} {t_subtitle} {date}</div>
+    {meta}
   </header>
   <div class="toolbar">
     <button id="replayBtn" aria-pressed="false" onclick="toggleReplay()">▶ {t_replay}</button>
@@ -433,7 +638,7 @@ pub fn render_guide_html(view: &GuideView<'_>, lang: Lang) -> String {
 
 /// "step(s) — recorded on" / "step(s) — guide created on", shown between
 /// the step count and the date.
-pub(crate) fn subtitle(show_elapsed: bool, lang: Lang) -> &'static str {
+fn subtitle(show_elapsed: bool, lang: Lang) -> &'static str {
     if show_elapsed {
         lang.pick(
             "étape(s) — enregistré le",
@@ -449,30 +654,14 @@ pub(crate) fn subtitle(show_elapsed: bool, lang: Lang) -> &'static str {
     }
 }
 
-/// The small line under a step title: elapsed time (raw sessions only) and
-/// the window the action happened in. Plain text, not escaped.
-pub(crate) fn step_context(step: &Step, show_elapsed: bool) -> String {
-    let mut parts = Vec::new();
-    if show_elapsed {
-        parts.push(format!("⏱ {:.1}s", step.elapsed_ms as f64 / 1000.0));
-    }
-    if let Some(w) = &step.window {
-        parts.push(format!(
-            "{} · PID {} · {}×{}",
-            w.app_name, w.pid, w.width, w.height
-        ));
-    }
-    parts.join(" — ")
-}
-
-fn render_step(step: &Step, number: usize, lang: Lang, show_elapsed: bool) -> String {
+fn render_step(view: &GuideView<'_>, step: &Step, number: usize, lang: Lang) -> String {
     let typed = matches!(step.action, Action::Text { .. }) && step.kind == StepKind::Captured;
     let class = if typed { "step typed" } else { "step" };
     // Titre saisi dans l'éditeur, sinon description reconstruite dans la
     // langue du rapport (indépendante de la langue d'enregistrement).
-    let desc = step.display_title(lang);
+    let desc = view.step_title(step, lang).unwrap_or_default();
 
-    let ctx = step_context(step, show_elapsed);
+    let ctx = view.step_context(step);
     let ctx = if ctx.is_empty() {
         String::new()
     } else {

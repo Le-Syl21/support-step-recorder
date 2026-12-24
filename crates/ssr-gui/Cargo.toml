@@ -18,7 +18,7 @@ default = []
 inspection = ["eframe/inspection"]
 
 [dependencies]
-support-step-recorder-core = { path = "../ssr-core", version = "0.6.0" }
+support-step-recorder-core = { path = "../ssr-core", version = "0.7.0" }
 # `persistence` keeps the theme, zoom, language and window geometry.
 # Offers the latest release in the About window.
 app-update = { version = "0.1", git = "https://github.com/Le-Syl21/app-update" }

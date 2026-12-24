@@ -9,7 +9,7 @@
 
 use egui::ThemePreference;
 use serde::{Deserialize, Serialize};
-use ssr_core::export::ExportFormat;
+use ssr_core::export::{ExportFormat, ExportOptions};
 use ssr_core::Lang;
 
 use crate::theme;
@@ -29,9 +29,11 @@ pub struct Prefs {
     pub privacy_ack: bool,
     /// Folder of the last project / recording / export picked.
     pub last_dir: Option<String>,
-    /// Format of the last export ("zip", "pdf", "markdown"): what Ctrl+E
-    /// exports to.
+    /// Format of the last export ("zip", "pdf", "docx", "pptx", "markdown"):
+    /// what Ctrl+E exports to.
     pub export_format: Option<String>,
+    /// What the exported guides show, and the format of their images.
+    pub export_options: ExportOptions,
 }
 
 impl Default for Prefs {
@@ -43,6 +45,7 @@ impl Default for Prefs {
             privacy_ack: false,
             last_dir: None,
             export_format: None,
+            export_options: ExportOptions::default(),
         }
     }
 }

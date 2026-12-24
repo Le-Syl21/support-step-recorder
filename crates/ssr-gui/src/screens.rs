@@ -360,6 +360,7 @@ pub fn review_header(app: &mut App, root: &mut egui::Ui) {
         Save,
         SaveAs,
         Export(ssr_core::export::ExportFormat),
+        ExportOptions,
         Info,
         New,
         OpenProject,
@@ -468,9 +469,9 @@ pub fn review_header(app: &mut App, root: &mut egui::Ui) {
                             lang.pick("Exporter le guide…", "Export guide…", "Exportar la guía…"),
                         )
                         .on_hover_text(lang.pick(
-                            "Pour partager : ZIP (rapport HTML), PDF ou Markdown. Ctrl+E refait le dernier format. Ne remplace pas l'enregistrement du projet.",
-                            "To share: ZIP (HTML report), PDF or Markdown. Ctrl+E repeats the last format. Does not replace saving the project.",
-                            "Para compartir: ZIP (informe HTML), PDF o Markdown. Ctrl+E repite el último formato. No reemplaza el guardado del proyecto.",
+                            "Pour partager : ZIP (rapport HTML), PDF, Word, PowerPoint ou Markdown. Ctrl+E refait le dernier format. Ne remplace pas l'enregistrement du projet.",
+                            "To share: ZIP (HTML report), PDF, Word, PowerPoint or Markdown. Ctrl+E repeats the last format. Does not replace saving the project.",
+                            "Para compartir: ZIP (informe HTML), PDF, Word, PowerPoint o Markdown. Ctrl+E repite el último formato. No reemplaza el guardado del proyecto.",
                         ));
                         egui::Popup::menu(&export).show(|ui| {
                             use ssr_core::export::ExportFormat;
@@ -502,6 +503,26 @@ pub fn review_header(app: &mut App, root: &mut egui::Ui) {
                             );
                             item(
                                 ui,
+                                ExportFormat::Word,
+                                lang.pick("Word…", "Word…", "Word…"),
+                                lang.pick(
+                                    "Un document .docx à modifier, dans Word, LibreOffice ou Google Docs.",
+                                    "A .docx document to edit, in Word, LibreOffice or Google Docs.",
+                                    "Un documento .docx para editar en Word, LibreOffice o Google Docs.",
+                                ),
+                            );
+                            item(
+                                ui,
+                                ExportFormat::PowerPoint,
+                                lang.pick("PowerPoint…", "PowerPoint…", "PowerPoint…"),
+                                lang.pick(
+                                    "Une capture par diapositive ; les titres et les consignes sont dans les notes de l'orateur.",
+                                    "One screenshot per slide; the titles and the instructions are in the speaker notes.",
+                                    "Una captura por diapositiva; los títulos y las instrucciones están en las notas del orador.",
+                                ),
+                            );
+                            item(
+                                ui,
                                 ExportFormat::Markdown,
                                 lang.pick("Markdown…", "Markdown…", "Markdown…"),
                                 lang.pick(
@@ -510,6 +531,19 @@ pub fn review_header(app: &mut App, root: &mut egui::Ui) {
                                     "Para una wiki: el archivo .md y sus imágenes en una carpeta «nombre_files» al lado.",
                                 ),
                             );
+                            ui.separator();
+                            if ui
+                                .button(lang.pick("Options…", "Options…", "Opciones…"))
+                                .on_hover_text(lang.pick(
+                                    "Le format des images, et ce que le guide montre.",
+                                    "The format of the images, and what the guide shows.",
+                                    "El formato de las imágenes y lo que muestra la guía.",
+                                ))
+                                .clicked()
+                            {
+                                act.set(Some(Act::ExportOptions));
+                                ui.close();
+                            }
                         });
                         let kind = if app.is_dirty() { Kind::Primary } else { Kind::Secondary };
                         if widgets::button(
@@ -614,6 +648,7 @@ pub fn review_header(app: &mut App, root: &mut egui::Ui) {
             app.commit_draft();
             app.save_project(true);
         }
+        Some(Act::ExportOptions) => app.export_options_open = true,
         Some(Act::Export(format)) => {
             app.commit_draft();
             app.export_guide(format);

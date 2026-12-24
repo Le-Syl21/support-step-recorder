@@ -527,3 +527,196 @@ pub fn enlarged(app: &mut App, ctx: &egui::Context) {
         app.enlarged = Some(viewer);
     }
 }
+
+/// What an exported guide shows, and the format of its images. Kept in the
+/// preferences, for every format.
+pub fn export_options(app: &mut App, ctx: &egui::Context) {
+    use ssr_core::export::ImageFormat;
+    if !app.export_options_open {
+        return;
+    }
+    let lang = app.lang;
+    let p = pal(ctx);
+    let options = &mut app.prefs.export_options;
+    let mut close = false;
+    let modal = egui::Modal::new(Id::unique("export_options"))
+        .frame(card_frame(ctx).inner_margin(Margin::same(22)))
+        .show(ctx, |ui| {
+            ui.set_width(440.0);
+            ui.label(
+                RichText::new(lang.pick(
+                    "Options d'export",
+                    "Export options",
+                    "Opciones de exportación",
+                ))
+                .size(18.0)
+                .strong()
+                .color(p.text),
+            );
+            ui.add(
+                egui::Label::new(
+                    RichText::new(lang.pick(
+                        "Pour tous les formats. Elles sont gardées d'une fois sur l'autre.",
+                        "For every format. They are kept from one time to the next.",
+                        "Para todos los formatos. Se conservan de una vez a otra.",
+                    ))
+                    .color(p.text_muted),
+                )
+                .wrap(),
+            );
+            ui.add_space(12.0);
+
+            widgets::eyebrow(
+                ui,
+                lang.pick(
+                    "Format des images",
+                    "Format of the images",
+                    "Formato de las imágenes",
+                ),
+            );
+            ui.add_space(4.0);
+            let segs = [
+                (
+                    "WebP",
+                    lang.pick(
+                        "Telles quelles : les fichiers les plus légers",
+                        "As they are: the smallest files",
+                        "Tal cual: los archivos más ligeros",
+                    ),
+                ),
+                (
+                    "PNG",
+                    lang.pick(
+                        "Lu partout, sans perte",
+                        "Read everywhere, nothing lost",
+                        "Se lee en todas partes, sin pérdida",
+                    ),
+                ),
+                (
+                    "JPG",
+                    lang.pick(
+                        "Lu partout, plus léger que PNG",
+                        "Read everywhere, lighter than PNG",
+                        "Se lee en todas partes, más ligero que PNG",
+                    ),
+                ),
+            ]
+            .map(|(label, tip)| widgets::Seg {
+                icon: None,
+                label: Some(label),
+                tip,
+            });
+            let selected = ImageFormat::ALL
+                .iter()
+                .position(|f| *f == options.images)
+                .unwrap_or(0);
+            if let Some(i) = widgets::segmented(ui, &segs, selected) {
+                options.images = ImageFormat::ALL[i];
+            }
+            ui.add(
+                egui::Label::new(
+                    RichText::new(lang.pick(
+                        "Google Docs et d'anciens logiciels ne lisent pas le WebP. Un export Word ou PowerPoint reçoit du PNG à la place.",
+                        "Google Docs and older programs do not read WebP. A Word or PowerPoint export gets PNG in its place.",
+                        "Google Docs y programas antiguos no leen WebP. Una exportación a Word o PowerPoint recibe PNG en su lugar.",
+                    ))
+                    .size(theme::SIZE_SMALL)
+                    .color(p.text_muted),
+                )
+                .wrap(),
+            );
+            ui.add_space(12.0);
+
+            widgets::eyebrow(ui, lang.pick("Montrer", "Show", "Mostrar"));
+            ui.add_space(4.0);
+            for (value, label, tip) in [
+                (
+                    &mut options.app_name,
+                    lang.pick(
+                        "Le nom de l'application",
+                        "The application's name",
+                        "El nombre de la aplicación",
+                    ),
+                    lang.pick(
+                        "Et son numéro de processus (PID), sous le titre de l'étape.",
+                        "And its process number (PID), under the title of the step.",
+                        "Y su número de proceso (PID), bajo el título del paso.",
+                    ),
+                ),
+                (
+                    &mut options.window_size,
+                    lang.pick(
+                        "La taille de la fenêtre",
+                        "The size of the window",
+                        "El tamaño de la ventana",
+                    ),
+                    "1920×1080",
+                ),
+                (
+                    &mut options.descriptions,
+                    lang.pick(
+                        "Les descriptions automatiques (« Clic gauche sur… »)",
+                        "The automatic descriptions (“Left click on…”)",
+                        "Las descripciones automáticas («Clic izquierdo en…»)",
+                    ),
+                    lang.pick(
+                        "Sans elles, une étape sans titre s'appelle « Étape 3 ». Les titres que vous avez écrits restent toujours.",
+                        "Without them, a step with no title is called \"Step 3\". The titles you wrote always stay.",
+                        "Sin ellas, un paso sin título se llama «Paso 3». Los títulos que escribiste siempre se quedan.",
+                    ),
+                ),
+                (
+                    &mut options.summary,
+                    lang.pick(
+                        "Le nombre d'étapes et la date",
+                        "The number of steps and the date",
+                        "El número de pasos y la fecha",
+                    ),
+                    lang.pick(
+                        "La ligne sous le titre du guide.",
+                        "The line under the title of the guide.",
+                        "La línea bajo el título de la guía.",
+                    ),
+                ),
+                (
+                    &mut options.footer,
+                    lang.pick(
+                        "Le pied de page",
+                        "The page footer",
+                        "El pie de página",
+                    ),
+                    lang.pick(
+                        "Le titre et le numéro de page, en PDF et en Word.",
+                        "The title and the page number, in PDF and Word.",
+                        "El título y el número de página, en PDF y Word.",
+                    ),
+                ),
+            ] {
+                ui.checkbox(value, label).on_hover_text(tip);
+            }
+            ui.add_space(6.0);
+            ui.add(
+                egui::Label::new(
+                    RichText::new(lang.pick(
+                        "Dans le ZIP, steps.json garde tout : c'est lui que l'application rouvre.",
+                        "In the ZIP, steps.json keeps everything: it is what the application opens again.",
+                        "En el ZIP, steps.json lo conserva todo: es lo que la aplicación vuelve a abrir.",
+                    ))
+                    .size(theme::SIZE_SMALL)
+                    .color(p.text_muted),
+                )
+                .wrap(),
+            );
+            ui.add_space(14.0);
+            close = widgets::button(
+                ui,
+                Kind::Primary,
+                None,
+                lang.pick("Fermer", "Close", "Cerrar"),
+            )
+            .clicked();
+        });
+    if close || modal.should_close() {
+        app.export_options_open = false;
+    }
+}

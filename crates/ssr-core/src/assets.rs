@@ -122,6 +122,36 @@ pub fn validate_image(bytes: &[u8], max_pixels: u64) -> Result<(ImageKind, u32, 
     Ok((kind, width, height))
 }
 
+/// `bytes` in the format `to`; as they are when they already are.
+pub fn convert_image(bytes: Vec<u8>, to: ImageKind) -> io::Result<Vec<u8>> {
+    if ImageKind::sniff(&bytes) == Some(to) {
+        return Ok(bytes);
+    }
+    let image = image::ImageReader::new(Cursor::new(&bytes))
+        .with_guessed_format()?
+        .decode()
+        .map_err(io::Error::other)?;
+    let mut out = Cursor::new(Vec::new());
+    if to == ImageKind::Jpeg {
+        // JPEG has no transparency: on white, as a page would show it.
+        let mut page = image::RgbaImage::from_pixel(
+            image.width(),
+            image.height(),
+            image::Rgba([255, 255, 255, 255]),
+        );
+        image::imageops::overlay(&mut page, &image.to_rgba8(), 0, 0);
+        let page = image::DynamicImage::ImageRgba8(page).to_rgb8();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 90)
+            .encode_image(&page)
+            .map_err(io::Error::other)?;
+    } else {
+        image
+            .write_to(&mut out, to.format())
+            .map_err(io::Error::other)?;
+    }
+    Ok(out.into_inner())
+}
+
 /// SHA-256 of `bytes`, in lower-case hexadecimal.
 pub fn sha256_hex(bytes: &[u8]) -> String {
     hex(&Sha256::digest(bytes))

@@ -2,6 +2,8 @@
 
 mod common;
 
+use std::path::{Path, PathBuf};
+
 use common::*;
 use ssr_core::editor::EditorDocument;
 use ssr_core::import::{import_recording, ImportError, ImportLimits};
@@ -111,7 +113,14 @@ fn a12_export_contains_only_what_is_referenced() {
 
     let zip = scratch.path("guide.zip");
     let snap = doc.snapshot();
-    export::export_guide(&snap, &zip, &Progress::new(), Lang::En).unwrap();
+    export::export_guide(
+        &snap,
+        &zip,
+        &ssr_core::export::ExportOptions::default(),
+        &Progress::new(),
+        Lang::En,
+    )
+    .unwrap();
 
     let names = zip_names(&zip);
     assert!(names.contains(&"report.html".into()));
@@ -171,7 +180,14 @@ fn exported_guide_reimports_with_its_edits() {
     let id = doc.steps()[0].id.unwrap();
     doc.set_title(id, Some("Custom".into())).unwrap();
     let zip = scratch.path("guide.zip");
-    export::export_guide(&doc.snapshot(), &zip, &Progress::new(), Lang::En).unwrap();
+    export::export_guide(
+        &doc.snapshot(),
+        &zip,
+        &export::ExportOptions::default(),
+        &Progress::new(),
+        Lang::En,
+    )
+    .unwrap();
     let rec = import_recording(&zip, doc.assets(), &ImportLimits::default()).unwrap();
     assert_eq!(rec.steps[0].step.title_override.as_deref(), Some("Custom"));
     assert!(rec.steps.iter().all(|s| s.image_warning.is_none()));
@@ -185,7 +201,14 @@ fn a17_empty_guide_exports() {
     let scratch = Scratch::new("a17");
     let doc = new_doc(&scratch);
     let zip = scratch.path("empty.zip");
-    export::export_guide(&doc.snapshot(), &zip, &Progress::new(), Lang::Fr).unwrap();
+    export::export_guide(
+        &doc.snapshot(),
+        &zip,
+        &ssr_core::export::ExportOptions::default(),
+        &Progress::new(),
+        Lang::Fr,
+    )
+    .unwrap();
     let html = String::from_utf8(zip_member(&zip, "report.html")).unwrap();
     assert!(html.contains("n === 0"));
     let steps: Vec<Step> = serde_json::from_slice(&zip_member(&zip, "steps.json")).unwrap();
@@ -199,7 +222,14 @@ fn export_in_spanish() {
     let scratch = Scratch::new("export_es");
     let doc = new_doc(&scratch);
     let zip = scratch.path("es.zip");
-    export::export_guide(&doc.snapshot(), &zip, &Progress::new(), Lang::Es).unwrap();
+    export::export_guide(
+        &doc.snapshot(),
+        &zip,
+        &ssr_core::export::ExportOptions::default(),
+        &Progress::new(),
+        Lang::Es,
+    )
+    .unwrap();
     let html = String::from_utf8(zip_member(&zip, "report.html")).unwrap();
     assert!(html.contains("<html lang=\"es\">"));
     assert!(html.contains("Modo de reproducción"));
@@ -215,11 +245,25 @@ fn a15_failed_export_keeps_previous_file() {
     let scratch = Scratch::new("a15");
     let doc = merged_guide(&scratch);
     let bad = scratch.path("no/such/dir/guide.zip");
-    assert!(export::export_guide(&doc.snapshot(), &bad, &Progress::new(), Lang::En).is_err());
+    assert!(export::export_guide(
+        &doc.snapshot(),
+        &bad,
+        &ssr_core::export::ExportOptions::default(),
+        &Progress::new(),
+        Lang::En
+    )
+    .is_err());
 
     // A previous good export, then a failing one (an image vanished).
     let zip = scratch.path("guide.zip");
-    export::export_guide(&doc.snapshot(), &zip, &Progress::new(), Lang::En).unwrap();
+    export::export_guide(
+        &doc.snapshot(),
+        &zip,
+        &export::ExportOptions::default(),
+        &Progress::new(),
+        Lang::En,
+    )
+    .unwrap();
     let before = sha(&zip);
     let snap = doc.snapshot();
     let victim = snap
@@ -228,7 +272,14 @@ fn a15_failed_export_keeps_previous_file() {
         .find_map(|s| s.screenshot.clone())
         .unwrap();
     std::fs::remove_file(snap.assets.path_of(&victim).unwrap()).unwrap();
-    let err = export::export_guide(&snap, &zip, &Progress::new(), Lang::En).unwrap_err();
+    let err = export::export_guide(
+        &snap,
+        &zip,
+        &ssr_core::export::ExportOptions::default(),
+        &Progress::new(),
+        Lang::En,
+    )
+    .unwrap_err();
     assert!(matches!(err, ssr_core::project::SaveError::MissingAsset(_)));
     assert_eq!(sha(&zip), before, "previous export intact");
     let leftovers: Vec<_> = std::fs::read_dir(&scratch.0)
@@ -374,6 +425,7 @@ fn markdown_export_links_to_its_images() {
         &doc.snapshot(),
         &md_path,
         export::ExportFormat::Markdown,
+        &export::ExportOptions::default(),
         &Progress::new(),
         Lang::En,
     )
@@ -411,7 +463,14 @@ fn zip_export_carries_markdown() {
     let scratch = Scratch::new("zip_md");
     let doc = merged_guide(&scratch);
     let zip = scratch.path("guide.zip");
-    export::export_guide(&doc.snapshot(), &zip, &Progress::new(), Lang::En).unwrap();
+    export::export_guide(
+        &doc.snapshot(),
+        &zip,
+        &export::ExportOptions::default(),
+        &Progress::new(),
+        Lang::En,
+    )
+    .unwrap();
     let names = zip_names(&zip);
     let md = String::from_utf8(zip_member(&zip, "guide.md")).unwrap();
     let links = markdown_images(&md);
@@ -433,6 +492,7 @@ fn pdf_export_writes_a_pdf() {
         &doc.snapshot(),
         &pdf,
         export::ExportFormat::Pdf,
+        &export::ExportOptions::default(),
         &Progress::new(),
         Lang::Fr,
     )
@@ -454,11 +514,204 @@ fn pdf_export_writes_a_pdf() {
         &snap,
         &other,
         export::ExportFormat::Pdf,
+        &export::ExportOptions::default(),
         &Progress::new(),
         Lang::En,
     )
     .unwrap_err();
     assert!(matches!(err, ssr_core::project::SaveError::MissingAsset(_)));
     assert!(!other.exists());
+    doc.close();
+}
+
+/// Exports the guide to a file next to the others and returns its path.
+fn export_as(
+    scratch: &Scratch,
+    doc: &EditorDocument,
+    name: &str,
+    format: export::ExportFormat,
+    options: &export::ExportOptions,
+) -> PathBuf {
+    let path = scratch.path(name);
+    export::export_guide_as(
+        &doc.snapshot(),
+        &path,
+        format,
+        options,
+        &Progress::new(),
+        Lang::En,
+    )
+    .unwrap();
+    path
+}
+
+fn member_text(zip: &Path, name: &str) -> String {
+    String::from_utf8(zip_member(zip, name)).unwrap()
+}
+
+/// Word and PowerPoint: every step is there, its picture in a format Office
+/// reads, and every relationship leads to a file of the package.
+#[test]
+fn office_exports_are_complete_packages() {
+    use export::ExportFormat::{PowerPoint, Word};
+    let scratch = Scratch::new("office");
+    let mut doc = merged_guide(&scratch);
+    let id = doc.steps()[0].id.unwrap();
+    doc.set_title(id, Some("Open <Settings> & wait".into()))
+        .unwrap();
+    doc.set_notes(id, "First line\nsecond \u{1b}line\n\nLast".into())
+        .unwrap();
+    let options = export::ExportOptions::default();
+    let steps = doc.steps().len();
+    for (format, media) in [(Word, "word/media/"), (PowerPoint, "ppt/media/")] {
+        let name = format!("guide.{}", format.ext());
+        let file = export_as(&scratch, &doc, &name, format, &options);
+        let names = zip_names(&file);
+        let mut pictures = 0;
+        for n in names.iter().filter(|n| n.starts_with(media)) {
+            let bytes = zip_member(&file, n);
+            assert!(bytes.starts_with(b"\x89PNG") || bytes.starts_with(&[0xFF, 0xD8]));
+            pictures += 1;
+        }
+        assert!(pictures > 0);
+        for rels in names.iter().filter(|n| n.ends_with(".rels")) {
+            // `ppt/slides/_rels/slide1.xml.rels` is relative to `ppt/slides`.
+            let base = rels.split("_rels/").next().unwrap().trim_end_matches('/');
+            for target in member_text(&file, rels).split("Target=\"").skip(1) {
+                let mut path: Vec<&str> = base.split('/').filter(|p| !p.is_empty()).collect();
+                for part in target.split('"').next().unwrap().split('/') {
+                    if part == ".." {
+                        path.pop();
+                    } else {
+                        path.push(part);
+                    }
+                }
+                let path = path.join("/");
+                assert!(names.contains(&path), "{rels} leads to {path}");
+            }
+        }
+    }
+
+    let word = member_text(&scratch.path("guide.docx"), "word/document.xml");
+    assert!(word.contains("1. Open &lt;Settings&gt; &amp; wait"));
+    assert!(word.contains(">second line<"));
+    assert_eq!(word.matches("w:val=\"Heading1\"").count(), steps);
+
+    let deck = scratch.path("guide.pptx");
+    let slides = zip_names(&deck)
+        .iter()
+        .filter(|n| n.starts_with("ppt/slides/slide"))
+        .count();
+    assert_eq!(slides, steps + 1, "a title, then a slide for each step");
+    let notes = member_text(&deck, "ppt/notesSlides/notesSlide2.xml");
+    assert!(notes.contains("1. Open &lt;Settings&gt; &amp; wait"));
+    assert!(notes.contains(">First line<") && notes.contains(">Last<"));
+    doc.close();
+}
+
+/// The images of a ZIP and of a Markdown export, in the format asked for.
+#[test]
+fn images_are_exported_in_the_format_asked_for() {
+    let scratch = Scratch::new("images");
+    let doc = merged_guide(&scratch);
+    for (images, ext, magic) in [
+        (export::ImageFormat::Png, ".png", &b"\x89PNG"[..]),
+        (export::ImageFormat::Jpeg, ".jpg", &[0xFF, 0xD8, 0xFF][..]),
+    ] {
+        let options = export::ExportOptions {
+            images,
+            ..Default::default()
+        };
+        let zip = export_as(&scratch, &doc, "g.zip", export::ExportFormat::Zip, &options);
+        let names = zip_names(&zip);
+        let html = member_text(&zip, "report.html");
+        let assets: Vec<_> = names.iter().filter(|n| n.starts_with("assets/")).collect();
+        assert!(!assets.is_empty());
+        for a in assets {
+            assert!(a.ends_with(ext), "{a}");
+            assert!(zip_member(&zip, a).starts_with(magic));
+            assert!(html.contains(a.as_str()), "{a} not shown");
+        }
+        // What was exported opens again.
+        let again = import_recording(&zip, doc.assets(), &ImportLimits::default()).unwrap();
+        assert_eq!(again.steps.len(), doc.steps().len());
+
+        let md = export_as(
+            &scratch,
+            &doc,
+            "g.md",
+            export::ExportFormat::Markdown,
+            &options,
+        );
+        for link in markdown_images(&std::fs::read_to_string(md).unwrap()) {
+            assert!(std::fs::read(scratch.path(&link))
+                .unwrap()
+                .starts_with(magic));
+        }
+        std::fs::remove_dir_all(scratch.path("g_files")).unwrap();
+    }
+    doc.close();
+}
+
+/// What the options leave out is nowhere in what people read, in any format.
+/// Titles written by hand stay.
+#[test]
+fn the_options_leave_things_out() {
+    let scratch = Scratch::new("options");
+    let mut doc = merged_guide(&scratch);
+    let id = doc.steps()[0].id.unwrap();
+    doc.set_title(id, Some("Written by hand".into())).unwrap();
+    let nothing = export::ExportOptions {
+        images: export::ImageFormat::Original,
+        app_name: false,
+        window_size: false,
+        descriptions: false,
+        summary: false,
+        footer: false,
+    };
+    let all = export::ExportOptions::default();
+    let texts = |options: &export::ExportOptions| -> Vec<String> {
+        let zip = export_as(&scratch, &doc, "o.zip", export::ExportFormat::Zip, options);
+        let word = export_as(
+            &scratch,
+            &doc,
+            "o.docx",
+            export::ExportFormat::Word,
+            options,
+        );
+        let deck = export_as(
+            &scratch,
+            &doc,
+            "o.pptx",
+            export::ExportFormat::PowerPoint,
+            options,
+        );
+        let mut slides = String::new();
+        for n in zip_names(&deck).iter().filter(|n| n.contains("lides/")) {
+            slides.push_str(&member_text(&deck, n));
+        }
+        vec![
+            member_text(&zip, "report.html"),
+            member_text(&zip, "guide.md"),
+            member_text(&word, "word/document.xml"),
+            slides,
+        ]
+    };
+    for (shown, hidden) in texts(&all).iter().zip(texts(&nothing)) {
+        for word in ["PID", "click on", "guide created on"] {
+            assert!(shown.contains(word), "{word}");
+            assert!(!hidden.contains(word), "{word} still in {hidden}");
+        }
+        assert!(hidden.contains("Written by hand"));
+    }
+    let footer = "word/footer1.xml".to_string();
+    assert!(!zip_names(&scratch.path("o.docx")).contains(&footer));
+    // The application alone, or the size alone.
+    let options = export::ExportOptions {
+        app_name: false,
+        ..all
+    };
+    let html = texts(&options).remove(0);
+    assert!(!html.contains("PID") && html.contains("×"));
     doc.close();
 }

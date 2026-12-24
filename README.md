@@ -24,7 +24,8 @@ window** info. When you stop, you land in the **guide editor**: rename and
 describe steps, reorder or delete them, combine several recordings, then save an
 editable **project** (`.ssrproj`) and export it: a `.zip` bundling the
 screenshots, a `steps.json`, a Markdown copy and a self-contained, replayable
-**HTML report**; a **PDF**; or **Markdown** with its images, ready for a wiki.
+**HTML report**; a **PDF**; a **Word** document; a **PowerPoint** presentation; or
+**Markdown** with its images, ready for a wiki.
 
 The interface is available in **English and French** (auto-detected from your
 locale, switchable with the `FR`/`EN` button).
@@ -80,7 +81,9 @@ Input and screen capture are abstracted behind backends, chosen at compile time
    Rename steps, add instructions, reorder, delete, import steps from other
    recordings (**Import…**), add images.
 4. **Save project** (Ctrl+S) writes an editable `.ssrproj`; **Export guide…**
-   writes a shareable `.zip`, `.pdf` or `.md` (Ctrl+E repeats the last format).
+   writes a shareable `.zip`, `.pdf`, `.docx`, `.pptx` or `.md` (Ctrl+E repeats the
+   last format). Its **Options…** choose the image format (WebP, PNG or JPG) and what
+   the guide shows: application name, window size, automatic descriptions, date, footer.
    Files are written to a temporary file first and replace the target only once
    complete.
 
@@ -89,6 +92,8 @@ Input and screen capture are abstracted behind backends, chosen at compile time
 | `.ssrproj` | `project.json`, `steps.json`, `assets/<sha256>.<ext>` | Reopen and keep editing |
 | `.zip` (export) | `report.html`, `guide.md`, `steps.json`, the referenced images | Send to support / colleagues |
 | `.pdf` (export) | Title, introduction, numbered steps with notes and screenshots, a bookmark per step | Print, attach to a ticket |
+| `.docx` (export) | The same as the PDF, as an editable Word document | Edit in Word, LibreOffice or Google Docs |
+| `.pptx` (export) | One screenshot per slide; titles and instructions in the speaker notes | Present, train |
 | `.md` + `name_files/` (export) | The guide in Markdown, images linked with relative paths | Paste into a wiki or docs repository |
 
 `ssr file.ssrproj` or `ssr recording.zip` opens a file at start. Imported
@@ -163,7 +168,8 @@ guide** : renommez et décrivez les étapes, réordonnez-les ou supprimez-les,
 combinez plusieurs enregistrements, puis enregistrez un **projet** éditable
 (`.ssrproj`) et exportez-le : un `.zip` regroupant les captures, un `steps.json`,
 une copie Markdown et un **rapport HTML** autoportant et rejouable ; un **PDF** ;
-ou du **Markdown** avec ses images, prêt pour un wiki.
+un document **Word** ; une présentation **PowerPoint** ; ou du **Markdown** avec ses
+images, prêt pour un wiki.
 
 L'interface est disponible en **français et anglais** (détectée depuis la locale,
 basculable via le bouton `FR`/`EN`).
@@ -223,8 +229,10 @@ compilation (`cfg`) et à l'exécution (Wayland ou non) :
    ailleurs. Renommez, ajoutez des consignes, réordonnez, supprimez, importez des
    étapes d'autres enregistrements (**Importer…**), ajoutez des images.
 4. **Enregistrer le projet** (Ctrl+S) écrit un `.ssrproj` éditable ; **Exporter le
-   guide…** écrit un `.zip`, un `.pdf` ou un `.md` à partager (Ctrl+E refait le
-   dernier format). Chaque fichier est d'abord écrit à côté puis ne remplace la
+   guide…** écrit un `.zip`, un `.pdf`, un `.docx`, un `.pptx` ou un `.md` à partager
+   (Ctrl+E refait le dernier format). Ses **Options…** choisissent le format des images
+   (WebP, PNG ou JPG) et ce que le guide montre : nom de l'application, taille de la
+   fenêtre, descriptions automatiques, date, pied de page. Chaque fichier est d'abord écrit à côté puis ne remplace la
    cible qu'une fois complet.
 
 | Fichier | Contenu | Usage |
@@ -232,6 +240,8 @@ compilation (`cfg`) et à l'exécution (Wayland ou non) :
 | `.ssrproj` | `project.json`, `steps.json`, `assets/<sha256>.<ext>` | Rouvrir et continuer l'édition |
 | `.zip` (export) | `report.html`, `guide.md`, `steps.json`, les images référencées | Envoyer au support / à des collègues |
 | `.pdf` (export) | Titre, introduction, étapes numérotées avec consignes et captures, un signet par étape | Imprimer, joindre à un ticket |
+| `.docx` (export) | La même chose que le PDF, en document Word modifiable | Modifier dans Word, LibreOffice ou Google Docs |
+| `.pptx` (export) | Une capture par diapositive ; titres et consignes dans les notes de l'orateur | Présenter, former |
 | `.md` + `nom_files/` (export) | Le guide en Markdown, images liées par chemins relatifs | Coller dans un wiki ou un dépôt de documentation |
 
 `ssr fichier.ssrproj` ou `ssr enregistrement.zip` ouvre un fichier au démarrage.

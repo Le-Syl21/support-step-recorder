@@ -85,15 +85,30 @@ celui du système.</p>
 <p>La page HTML charge les images WebP posées à côté d'elle : décompressez toute l'archive avant d'ouvrir
 <code>report.html</code>.</p>
 
-<h2 id="formats">PDF et Markdown</h2>
+<h2 id="formats">PDF, Word, PowerPoint et Markdown</h2>
 <p>À partir de la version 0.5.0, <strong>Exporter le guide…</strong> propose aussi :</p>
 <ul>
 <li><strong>PDF</strong> : un seul fichier A4 avec le titre, l'introduction, chaque étape numérotée avec ses consignes
 et sa capture, et un signet par étape. Prêt à imprimer ou à joindre à un ticket.</li>
+<li><strong>Word</strong> (à partir de la version 0.7.0) : le même contenu dans un document <code>.docx</code> à
+modifier, avec Word, LibreOffice ou Google Docs. Les étapes sont des titres, listés dans le volet de navigation.</li>
+<li><strong>PowerPoint</strong> (à partir de la version 0.7.0) : une présentation <code>.pptx</code> avec une capture par
+diapositive. Les titres et les consignes sont dans les notes de l'orateur.</li>
 <li><strong>Markdown</strong> : un fichier <code>.md</code> et, à côté, un dossier <code>nom_files</code> qui contient
 les captures, liées par des chemins relatifs. Copiez les deux dans un wiki ou un dépôt de documentation.</li>
 </ul>
 <p><strong>Ctrl+E</strong> refait l'export dans le dernier format utilisé.</p>
+
+<h2 id="export-options">Choisir ce que montre un export</h2>
+<p>À partir de la version 0.7.0, <strong>Exporter le guide… → Options…</strong> règle, pour tous les formats :</p>
+<ul>
+<li>le <strong>format des images</strong> : WebP (le plus léger), PNG ou JPG. Google Docs et d'anciens logiciels ne
+lisent pas le WebP ;</li>
+<li><strong>ce qui est montré</strong> : le nom de l'application, la taille de la fenêtre, les descriptions automatiques
+(« Clic gauche sur… »), la date, le pied de page. Les titres que vous avez écrits restent toujours.</li>
+</ul>
+<p>Dans le ZIP, <code>steps.json</code> garde tout, quelles que soient les options : c'est lui que l'application rouvre.
+Retirez-le avant d'envoyer le ZIP si son contenu ne doit pas être lu.</p>
 
 <h2 id="edit-screenshot">Modifier une capture</h2>
 <p>À partir de la version 0.6.0, sélectionnez une étape dans l'éditeur de guide et cliquez sur <strong>Modifier la

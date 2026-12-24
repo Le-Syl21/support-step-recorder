@@ -83,15 +83,30 @@ language selected when you save. The round button next to it cycles the theme: l
 <p>The HTML page loads the WebP files placed next to it: extract the whole archive before opening
 <code>report.html</code>.</p>
 
-<h2 id="formats">PDF and Markdown</h2>
+<h2 id="formats">PDF, Word, PowerPoint and Markdown</h2>
 <p>From version 0.5.0 on, <strong>Export guide…</strong> also offers:</p>
 <ul>
 <li><strong>PDF</strong>: one A4 file with the title, the introduction, each numbered step with its instructions and
 screenshot, and a bookmark per step. Ready to print or attach to a ticket.</li>
+<li><strong>Word</strong> (from version 0.7.0 on): the same content as a <code>.docx</code> document to edit, in Word,
+LibreOffice or Google Docs. The steps are headings, listed in the navigation pane.</li>
+<li><strong>PowerPoint</strong> (from version 0.7.0 on): a <code>.pptx</code> presentation with one screenshot per slide.
+The titles and the instructions are in the speaker notes.</li>
 <li><strong>Markdown</strong>: a <code>.md</code> file and a <code>name_files</code> folder next to it holding the
 screenshots, linked with relative paths. Copy both into a wiki or a documentation repository.</li>
 </ul>
 <p><strong>Ctrl+E</strong> exports again in the last format used.</p>
+
+<h2 id="export-options">Choosing what an export shows</h2>
+<p>From version 0.7.0 on, <strong>Export guide… → Options…</strong> sets, for every format:</p>
+<ul>
+<li>the <strong>format of the images</strong>: WebP (the lightest), PNG or JPG. Google Docs and older programs do not read
+WebP;</li>
+<li><strong>what is shown</strong>: the application's name, the size of the window, the automatic descriptions
+(“Left click on…”), the date, the page footer. The titles you wrote always stay.</li>
+</ul>
+<p>In the ZIP, <code>steps.json</code> keeps everything whatever the options: it is what the application opens again. Leave
+it out before sending the ZIP if it should not be read.</p>
 
 <h2 id="edit-screenshot">Editing a screenshot</h2>
 <p>From version 0.6.0 on, select a step in the guide editor and click <strong>Edit screenshot…</strong>:</p>

@@ -283,6 +283,8 @@ pub struct App {
     pub dragging: Option<Uuid>,
     /// Abandoned guides found at startup.
     pub recoverable: Vec<Recoverable>,
+    /// Shows what an export contains, to change it.
+    pub export_options_open: bool,
     /// Shows the keyboard-capture notice before the first recording.
     pub privacy_prompt: bool,
     /// Warnings to show (images that could not be imported…).
@@ -328,6 +330,7 @@ impl App {
             draft: None,
             dragging: None,
             recoverable: workspace::scan_abandoned(&workspace::workspaces_root()),
+            export_options_open: false,
             privacy_prompt: false,
             notice: None,
             allow_close: false,
@@ -681,7 +684,8 @@ impl App {
     }
 
     /// Export the guide in `format`: the ZIP to share (HTML report, Markdown,
-    /// JSON, images), a PDF, or Markdown with its images folder.
+    /// JSON, images), a PDF, a Word or PowerPoint file, or Markdown with its
+    /// images folder.
     pub fn export_guide(&mut self, format: ExportFormat) {
         if self.is_busy() {
             return;
@@ -708,6 +712,26 @@ impl App {
                     "Exportar guía en PDF",
                 ),
                 self.t("Document PDF", "PDF document", "Documento PDF"),
+            ),
+            ExportFormat::Word => (
+                self.t(
+                    "Exporter le guide en Word",
+                    "Export guide as Word",
+                    "Exportar guía en Word",
+                ),
+                self.t("Document Word", "Word document", "Documento Word"),
+            ),
+            ExportFormat::PowerPoint => (
+                self.t(
+                    "Exporter le guide en PowerPoint",
+                    "Export guide as PowerPoint",
+                    "Exportar guía en PowerPoint",
+                ),
+                self.t(
+                    "Présentation PowerPoint",
+                    "PowerPoint presentation",
+                    "Presentación PowerPoint",
+                ),
             ),
             ExportFormat::Markdown => (
                 self.t(
@@ -752,6 +776,7 @@ impl App {
             return;
         }
         self.prefs.export_format = Some(format.code().to_owned());
+        let options = self.prefs.export_options;
         let snap = doc.snapshot();
         let lang = self.lang;
         self.spawn(
@@ -761,7 +786,9 @@ impl App {
                 "Exportando la guía…",
             ),
             Some(path.clone()),
-            move |progress| match export::export_guide_as(&snap, &path, format, progress, lang) {
+            move |progress| match export::export_guide_as(
+                &snap, &path, format, &options, progress, lang,
+            ) {
                 Ok(()) => JobResult::Exported {
                     path,
                     revision: snap.revision,
@@ -1340,6 +1367,8 @@ impl App {
             || self.import.is_some()
             || self.pending_image.is_some()
             || self.guide_info.is_some()
+            || self.export_options_open
+            || self.about.open
             || self.privacy_prompt
             || self.notice.is_some()
             || self.is_busy()
@@ -1533,6 +1562,7 @@ impl eframe::App for App {
         dialogs::unsaved_changes(self, &ctx);
         dialogs::privacy(self, &ctx);
         dialogs::guide_info(self, &ctx);
+        dialogs::export_options(self, &ctx);
         dialogs::image_choice(self, &ctx);
         editor_sources::import_dialog(self, &ctx);
         dialogs::notice(self, &ctx);

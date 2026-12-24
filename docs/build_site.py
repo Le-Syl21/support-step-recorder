@@ -404,15 +404,30 @@ language selected when you save. The round button next to it cycles the theme: l
 <p>The HTML page loads the WebP files placed next to it: extract the whole archive before opening
 <code>report.html</code>.</p>
 
-<h2 id="formats">PDF and Markdown</h2>
+<h2 id="formats">PDF, Word, PowerPoint and Markdown</h2>
 <p>From version 0.5.0 on, <strong>Export guide…</strong> also offers:</p>
 <ul>
 <li><strong>PDF</strong>: one A4 file with the title, the introduction, each numbered step with its instructions and
 screenshot, and a bookmark per step. Ready to print or attach to a ticket.</li>
+<li><strong>Word</strong> (from version 0.7.0 on): the same content as a <code>.docx</code> document to edit, in Word,
+LibreOffice or Google Docs. The steps are headings, listed in the navigation pane.</li>
+<li><strong>PowerPoint</strong> (from version 0.7.0 on): a <code>.pptx</code> presentation with one screenshot per slide.
+The titles and the instructions are in the speaker notes.</li>
 <li><strong>Markdown</strong>: a <code>.md</code> file and a <code>name_files</code> folder next to it holding the
 screenshots, linked with relative paths. Copy both into a wiki or a documentation repository.</li>
 </ul>
 <p><strong>Ctrl+E</strong> exports again in the last format used.</p>
+
+<h2 id="export-options">Choosing what an export shows</h2>
+<p>From version 0.7.0 on, <strong>Export guide… → Options…</strong> sets, for every format:</p>
+<ul>
+<li>the <strong>format of the images</strong>: WebP (the lightest), PNG or JPG. Google Docs and older programs do not read
+WebP;</li>
+<li><strong>what is shown</strong>: the application's name, the size of the window, the automatic descriptions
+(“Left click on…”), the date, the page footer. The titles you wrote always stay.</li>
+</ul>
+<p>In the ZIP, <code>steps.json</code> keeps everything whatever the options: it is what the application opens again. Leave
+it out before sending the ZIP if it should not be read.</p>
 
 <h2 id="edit-screenshot">Editing a screenshot</h2>
 <p>From version 0.6.0 on, select a step in the guide editor and click <strong>Edit screenshot…</strong>:</p>
@@ -500,15 +515,30 @@ celui du système.</p>
 <p>La page HTML charge les images WebP posées à côté d'elle : décompressez toute l'archive avant d'ouvrir
 <code>report.html</code>.</p>
 
-<h2 id="formats">PDF et Markdown</h2>
+<h2 id="formats">PDF, Word, PowerPoint et Markdown</h2>
 <p>À partir de la version 0.5.0, <strong>Exporter le guide…</strong> propose aussi :</p>
 <ul>
 <li><strong>PDF</strong> : un seul fichier A4 avec le titre, l'introduction, chaque étape numérotée avec ses consignes
 et sa capture, et un signet par étape. Prêt à imprimer ou à joindre à un ticket.</li>
+<li><strong>Word</strong> (à partir de la version 0.7.0) : le même contenu dans un document <code>.docx</code> à
+modifier, avec Word, LibreOffice ou Google Docs. Les étapes sont des titres, listés dans le volet de navigation.</li>
+<li><strong>PowerPoint</strong> (à partir de la version 0.7.0) : une présentation <code>.pptx</code> avec une capture par
+diapositive. Les titres et les consignes sont dans les notes de l'orateur.</li>
 <li><strong>Markdown</strong> : un fichier <code>.md</code> et, à côté, un dossier <code>nom_files</code> qui contient
 les captures, liées par des chemins relatifs. Copiez les deux dans un wiki ou un dépôt de documentation.</li>
 </ul>
 <p><strong>Ctrl+E</strong> refait l'export dans le dernier format utilisé.</p>
+
+<h2 id="export-options">Choisir ce que montre un export</h2>
+<p>À partir de la version 0.7.0, <strong>Exporter le guide… → Options…</strong> règle, pour tous les formats :</p>
+<ul>
+<li>le <strong>format des images</strong> : WebP (le plus léger), PNG ou JPG. Google Docs et d'anciens logiciels ne
+lisent pas le WebP ;</li>
+<li><strong>ce qui est montré</strong> : le nom de l'application, la taille de la fenêtre, les descriptions automatiques
+(« Clic gauche sur… »), la date, le pied de page. Les titres que vous avez écrits restent toujours.</li>
+</ul>
+<p>Dans le ZIP, <code>steps.json</code> garde tout, quelles que soient les options : c'est lui que l'application rouvre.
+Retirez-le avant d'envoyer le ZIP si son contenu ne doit pas être lu.</p>
 
 <h2 id="edit-screenshot">Modifier une capture</h2>
 <p>À partir de la version 0.6.0, sélectionnez une étape dans l'éditeur de guide et cliquez sur <strong>Modifier la
@@ -803,7 +833,7 @@ come up most.</p>
 <tr><td><strong>Systems</strong></td><td>Windows only</td><td>Windows, macOS, Linux (X11 and Wayland)</td></tr>
 <tr><td><strong>Status</strong></td><td>Deprecated by Microsoft, to be removed from Windows</td><td>Open source, MIT licence</td></tr>
 <tr><td><strong>Capture</strong></td><td>Screenshot at each click</td><td>Screenshot at each click, plus typed text as steps</td></tr>
-<tr><td><strong>Output</strong></td><td>ZIP with an MHT report</td><td>ZIP with an HTML report, WebP screenshots and <code>steps.json</code>; or a PDF; or Markdown</td></tr>
+<tr><td><strong>Output</strong></td><td>ZIP with an MHT report</td><td>ZIP with an HTML report, screenshots and <code>steps.json</code>; or PDF, Word, PowerPoint, Markdown</td></tr>
 </tbody></table></div>
 
 <div class="faq">
@@ -821,7 +851,7 @@ puis les questions qui reviennent le plus.</p>
 <tr><td><strong>Systèmes</strong></td><td>Windows uniquement</td><td>Windows, macOS, Linux (X11 et Wayland)</td></tr>
 <tr><td><strong>Statut</strong></td><td>Déprécié par Microsoft, appelé à disparaître de Windows</td><td>Logiciel libre, licence MIT</td></tr>
 <tr><td><strong>Capture</strong></td><td>Capture à chaque clic</td><td>Capture à chaque clic, et texte saisi enregistré comme étape</td></tr>
-<tr><td><strong>Résultat</strong></td><td>ZIP avec un rapport MHT</td><td>ZIP avec un rapport HTML, des captures WebP et <code>steps.json</code> ; ou un PDF ; ou du Markdown</td></tr>
+<tr><td><strong>Résultat</strong></td><td>ZIP avec un rapport MHT</td><td>ZIP avec un rapport HTML, des captures et <code>steps.json</code> ; ou PDF, Word, PowerPoint, Markdown</td></tr>
 </tbody></table></div>
 
 <div class="faq">

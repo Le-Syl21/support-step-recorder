@@ -19,6 +19,7 @@ pub mod capture;
 pub mod capture_macos;
 #[cfg(target_os = "windows")]
 pub mod capture_windows;
+pub mod docx;
 pub mod editor;
 pub mod export;
 pub mod i18n;
@@ -27,7 +28,9 @@ pub mod import;
 pub mod input;
 pub mod markdown;
 pub mod model;
+mod office;
 pub mod pdf;
+pub mod pptx;
 pub mod progress;
 pub mod project;
 pub mod recorder;

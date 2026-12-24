@@ -1,7 +1,7 @@
 //! Build sample data with dummy content: two v0.2.0-style recordings
 //! (`recording-alpha.zip`, `recording-beta.zip`) and the guide merged and
-//! edited from them (`master.ssrproj`, exported as `master.zip`, `master.pdf`
-//! and `master.md` + `master_files/`).
+//! edited from them (`master.ssrproj`, exported as `master.zip`, `master.pdf`,
+//! `master.docx`, `master.pptx` and `master.md` + `master_files/`).
 //!
 //! ```bash
 //! cargo run -p support-step-recorder-core --example sample_guide -- out/
@@ -174,18 +174,12 @@ fn main() {
     doc.add_manual_step(5, "Print a test page", None).unwrap();
 
     doc.save_project(&out.join("master.ssrproj")).unwrap();
-    export::export_guide(
-        &doc.snapshot(),
-        &out.join("master.zip"),
-        &Progress::new(),
-        Lang::En,
-    )
-    .unwrap();
-    for format in [export::ExportFormat::Pdf, export::ExportFormat::Markdown] {
+    for format in export::ExportFormat::ALL {
         export::export_guide_as(
             &doc.snapshot(),
             &out.join(format!("master.{}", format.ext())),
             format,
+            &export::ExportOptions::default(),
             &Progress::new(),
             Lang::En,
         )

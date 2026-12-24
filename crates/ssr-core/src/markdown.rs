@@ -4,7 +4,7 @@
 //! relative image links. Text typed by the user or captured from the screen is
 //! escaped, so a window title like `*draft*` stays literal.
 
-use crate::export::{step_context, subtitle, GuideView};
+use crate::export::GuideView;
 use crate::i18n::Lang;
 
 /// Render the guide. `image_dir` is prefixed to every image link (empty when
@@ -12,12 +12,9 @@ use crate::i18n::Lang;
 pub fn render_guide_markdown(view: &GuideView<'_>, lang: Lang, image_dir: &str) -> String {
     let mut out = String::new();
     out.push_str(&format!("# {}\n\n", inline(view.title)));
-    out.push_str(&format!(
-        "*{} {} {}*\n\n",
-        view.steps.len(),
-        subtitle(view.show_elapsed, lang),
-        view.date
-    ));
+    if let Some(summary) = view.summary(lang) {
+        out.push_str(&format!("*{summary}*\n\n"));
+    }
     if !view.description.trim().is_empty() {
         out.push_str(&block(view.description.trim_end()));
         out.push_str("\n\n");
@@ -28,12 +25,11 @@ pub fn render_guide_markdown(view: &GuideView<'_>, lang: Lang, image_dir: &str) 
         "Captura del paso",
     );
     for step in view.steps {
-        out.push_str(&format!(
-            "## {}. {}\n\n",
-            step.index,
-            inline(&step.display_title(lang))
-        ));
-        let ctx = step_context(step, view.show_elapsed);
+        match view.step_title(step, lang) {
+            Some(title) => out.push_str(&format!("## {}. {}\n\n", step.index, inline(&title))),
+            None => out.push_str(&format!("## {}\n\n", view.step_heading(step, lang))),
+        }
+        let ctx = view.step_context(step);
         if !ctx.is_empty() {
             out.push_str(&format!("*{}*\n\n", inline(&ctx)));
         }

@@ -195,7 +195,14 @@ fn export_does_not_clear_dirty() {
     let mut doc = doc_with(&scratch, 1);
     let zip = scratch.path("out.zip");
     let snap = doc.snapshot();
-    ssr_core::export::export_guide(&snap, &zip, &ssr_core::Progress::new(), Lang::En).unwrap();
+    ssr_core::export::export_guide(
+        &snap,
+        &zip,
+        &ssr_core::export::ExportOptions::default(),
+        &ssr_core::Progress::new(),
+        Lang::En,
+    )
+    .unwrap();
     doc.mark_exported(&zip, snap.revision);
     assert!(doc.is_exported());
     assert!(doc.is_dirty());
