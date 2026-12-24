@@ -6,7 +6,7 @@
 //!
 //! # Community & support
 //!
-//! Questions, bugs, beta testing — join the Discord: <https://discord.gg/T37DYHmt2j>
+//! Questions, bugs, beta testing — join the Discord: <https://discord.gg/g3ewgXVFXA>
 
 mod app;
 mod chrome;

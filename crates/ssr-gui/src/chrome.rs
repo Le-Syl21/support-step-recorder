@@ -10,7 +10,7 @@ use crate::icons::{self, Icon};
 use crate::theme::{self, pal};
 use crate::widgets::{self, Seg};
 
-const DISCORD_URL: &str = "https://discord.gg/T37DYHmt2j";
+const DISCORD_URL: &str = "https://discord.gg/g3ewgXVFXA";
 
 pub fn top_bar(app: &mut App, root: &mut egui::Ui) {
     let p = pal(root.ctx());
