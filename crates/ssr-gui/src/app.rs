@@ -18,6 +18,7 @@ use ssr_core::workspace::{self, Recoverable, Workspace};
 use ssr_core::{export, EditorDocument, Lang, Progress, Recorder};
 use uuid::Uuid;
 
+use crate::about::{self, About};
 use crate::editor_sources::ImportDialog;
 use crate::prefs::Prefs;
 use crate::steps::{self, Snapshot};
@@ -291,6 +292,7 @@ pub struct App {
     /// Interface language (also used for the generated reports).
     pub lang: Lang,
     pub prefs: Prefs,
+    pub about: About,
     pub viewer: Viewer,
     pub enlarged: Option<Viewer>,
     /// The screenshot editor, while open.
@@ -331,6 +333,7 @@ impl App {
             allow_close: false,
             lang: prefs.lang(),
             prefs,
+            about: About::new(&cc.egui_ctx),
             viewer: Viewer::default(),
             enlarged: None,
             image_editor: None,
@@ -1533,6 +1536,7 @@ impl eframe::App for App {
         dialogs::image_choice(self, &ctx);
         editor_sources::import_dialog(self, &ctx);
         dialogs::notice(self, &ctx);
+        about::show(self, &ctx);
         dialogs::job_progress(self, &ctx, activity.as_deref());
     }
 

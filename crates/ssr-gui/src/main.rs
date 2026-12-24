@@ -8,6 +8,7 @@
 //!
 //! Questions, bugs, beta testing — join the Discord: <https://discord.gg/g3ewgXVFXA>
 
+mod about;
 mod app;
 mod chrome;
 mod dialogs;

@@ -22,7 +22,7 @@ fn modal<R>(
 ) -> R {
     let p = pal(ctx);
     egui::Modal::new(Id::unique(id))
-        .frame(widgets_card_frame(ctx).inner_margin(Margin::same(22)))
+        .frame(card_frame(ctx).inner_margin(Margin::same(22)))
         .show(ctx, |ui| {
             ui.set_max_width(440.0);
             ui.horizontal(|ui| {
@@ -40,7 +40,7 @@ fn modal<R>(
         .inner
 }
 
-fn widgets_card_frame(ctx: &egui::Context) -> egui::Frame {
+pub fn card_frame(ctx: &egui::Context) -> egui::Frame {
     let p = pal(ctx);
     egui::Frame::new()
         .fill(p.surface)
@@ -212,7 +212,7 @@ pub fn guide_info(app: &mut App, ctx: &egui::Context) {
     let p = pal(ctx);
     let mut choice = 0;
     egui::Modal::new(Id::unique("guide_info"))
-        .frame(widgets_card_frame(ctx).inner_margin(Margin::same(22)))
+        .frame(card_frame(ctx).inner_margin(Margin::same(22)))
         .show(ctx, |ui| {
             ui.set_width(460.0);
             ui.label(
@@ -395,7 +395,7 @@ pub fn notice(app: &mut App, ctx: &egui::Context) {
     let p = pal(ctx);
     let mut close = false;
     egui::Modal::new(Id::unique("notice"))
-        .frame(widgets_card_frame(ctx).inner_margin(Margin::same(22)))
+        .frame(card_frame(ctx).inner_margin(Margin::same(22)))
         .show(ctx, |ui| {
             ui.set_max_width(520.0);
             ui.horizontal(|ui| {
@@ -430,7 +430,7 @@ pub fn job_progress(app: &App, ctx: &egui::Context, activity: Option<&str>) {
     let lang = app.lang;
     let p = pal(ctx);
     egui::Modal::new(Id::unique("job_progress"))
-        .frame(widgets_card_frame(ctx).inner_margin(Margin::same(22)))
+        .frame(card_frame(ctx).inner_margin(Margin::same(22)))
         .show(ctx, |ui| {
             ui.set_width(380.0);
             ui.horizontal(|ui| {

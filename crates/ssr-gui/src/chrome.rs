@@ -5,12 +5,11 @@ use eframe::egui;
 use egui::{CornerRadius, Margin, RichText, Stroke, ThemePreference};
 use ssr_core::Lang;
 
+use crate::about;
 use crate::app::App;
 use crate::icons::{self, Icon};
 use crate::theme::{self, pal};
 use crate::widgets::{self, Seg};
-
-const DISCORD_URL: &str = "https://discord.gg/g3ewgXVFXA";
 
 pub fn top_bar(app: &mut App, root: &mut egui::Ui) {
     let p = pal(root.ctx());
@@ -183,7 +182,7 @@ fn zoom_control(app: &mut App, ui: &mut egui::Ui) {
     app.prefs.zoom = theme::clamp_zoom(ctx.zoom_factor());
 }
 
-pub fn status_bar(app: &App, root: &mut egui::Ui, activity: Option<&str>) {
+pub fn status_bar(app: &mut App, root: &mut egui::Ui, activity: Option<&str>) {
     let p = pal(root.ctx());
     let lang = app.lang;
     egui::Panel::bottom("status_bar")
@@ -226,10 +225,20 @@ pub fn status_bar(app: &App, root: &mut egui::Ui, activity: Option<&str>) {
                     );
                     ui.hyperlink_to(
                         RichText::new("Discord").size(theme::SIZE_SMALL),
-                        DISCORD_URL,
+                        about::DISCORD,
                     )
                     .on_hover_text(tip);
                     icons::icon(ui, Icon::Chat, 14.0, p.accent_text);
+                    ui.add_space(8.0);
+                    let about = match app.about.newer() {
+                        Some(version) => RichText::new(about::out(lang, &version))
+                            .color(p.accent_text)
+                            .strong(),
+                        None => RichText::new(lang.pick("À propos", "About", "Acerca de")),
+                    };
+                    if ui.link(about.size(theme::SIZE_SMALL)).clicked() {
+                        app.about.open = true;
+                    }
                 },
             );
         });

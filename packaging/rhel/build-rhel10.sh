@@ -111,7 +111,8 @@ CARGO_FLAGS=(--release --locked -p support-step-recorder-gui)
 [ "$OFFLINE" -eq 1 ] && CARGO_FLAGS+=(--offline)
 
 say "Building $NAME"
-cargo build "${CARGO_FLAGS[@]}"
+# The app offers its own updates: it has to know which file is its own.
+SSR_RELEASE=rhel10 cargo build "${CARGO_FLAGS[@]}"
 BIN="${CARGO_TARGET_DIR:-$ROOT/target}/release/ssr"
 [ -x "$BIN" ] || die "binary not found at $BIN"
 
