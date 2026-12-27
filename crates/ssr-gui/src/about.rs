@@ -45,15 +45,17 @@ impl About {
 
 /// The file of a release this build comes from.
 fn release_file() -> String {
-    let arch = std::env::consts::ARCH;
+    let arch = match std::env::consts::ARCH {
+        "aarch64" => "arm64",
+        arch => arch,
+    };
     // Set by packaging/rhel/build-rhel10.sh.
     if option_env!("SSR_RELEASE") == Some("rhel10") {
         return format!("ssr-{{version}}-rhel10-{arch}.tar.gz");
     }
-    match (std::env::consts::OS, arch) {
-        ("macos", "aarch64") => "ssr-macos-arm64.tar.gz".into(),
-        ("windows", _) => format!("ssr-windows-{arch}.zip"),
-        (os, _) => format!("ssr-{os}-{arch}.tar.gz"),
+    match std::env::consts::OS {
+        "windows" => format!("ssr-windows-{arch}.zip"),
+        os => format!("ssr-{os}-{arch}.tar.gz"),
     }
 }
 

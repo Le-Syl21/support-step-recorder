@@ -105,7 +105,8 @@ say "rustc $rust_version · pipewire $(pkg-config --modversion libpipewire-0.3)"
 
 # ── Build ────────────────────────────────────────────────────────────
 VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
-ARCH="$(uname -m)"
+# The releases say arm64 on every system.
+ARCH="$(uname -m | sed 's/^aarch64$/arm64/')"
 NAME="ssr-${VERSION}-rhel10-${ARCH}"
 CARGO_FLAGS=(--release --locked -p support-step-recorder-gui)
 [ "$OFFLINE" -eq 1 ] && CARGO_FLAGS+=(--offline)
