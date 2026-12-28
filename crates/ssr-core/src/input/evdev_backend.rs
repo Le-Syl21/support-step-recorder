@@ -12,6 +12,7 @@ use std::time::Duration;
 use evdev::{Device, EventType};
 
 use super::{Button, InputBackend, InputEvent, InputHandle, Keycode};
+use crate::i18n::Lang;
 
 /// Capture en lisant directement les périphériques `/dev/input`.
 pub struct EvdevBackend;
@@ -21,7 +22,7 @@ impl InputBackend for EvdevBackend {
         "evdev (/dev/input)"
     }
 
-    fn start(&self, tx: Sender<InputEvent>) -> io::Result<InputHandle> {
+    fn start(&self, tx: Sender<InputEvent>, lang: Lang) -> io::Result<InputHandle> {
         let stop = Arc::new(AtomicBool::new(false));
         let mut threads = Vec::new();
 
@@ -44,10 +45,14 @@ impl InputBackend for EvdevBackend {
         }
 
         if threads.is_empty() {
-            return Err(io::Error::other(
-                "aucun périphérique /dev/input lisible — règle udev manquante \
-                 (ou utilisateur hors du groupe input) ?",
-            ));
+            return Err(io::Error::other(lang.pick(
+                "aucun périphérique /dev/input lisible : il manque la règle udev \
+                 (ou l'utilisateur n'est pas dans le groupe input)",
+                "no device of /dev/input can be read: the udev rule is missing \
+                 (or the user is not in the input group)",
+                "no se puede leer ningún dispositivo de /dev/input: falta la regla udev \
+                 (o el usuario no está en el grupo input)",
+            )));
         }
 
         Ok(InputHandle::new(EvdevGuard {
@@ -85,8 +90,11 @@ fn read_loop(mut device: Device, tx: Sender<InputEvent>, stop: Arc<AtomicBool>) 
 /// `value` : 1 = appui, 0 = relâchement, 2 = répétition automatique.
 fn translate(code: u16, value: i32) -> Option<InputEvent> {
     if let Some(button) = mouse_button(code) {
-        // Capture au relâchement, comme le backend device_query.
-        return (value == 0).then_some(InputEvent::MouseUp { button, pos: None });
+        return match value {
+            1 => Some(InputEvent::MouseDown { button, pos: None }),
+            0 => Some(InputEvent::MouseUp { button, pos: None }),
+            _ => None,
+        };
     }
     let key = keycode(code)?;
     match value {
@@ -242,10 +250,15 @@ mod tests {
     }
 
     #[test]
-    fn translate_mouse_only_on_release() {
-        // Appui (value == 1) : rien, on capture au relâchement.
-        assert!(translate(BTN_LEFT, 1).is_none());
-        // Relâchement (value == 0) : MouseUp sans position (evdev/Wayland).
+    fn translate_mouse_press_and_release() {
+        // No position: evdev does not know where the pointer is.
+        assert!(matches!(
+            translate(BTN_LEFT, 1),
+            Some(InputEvent::MouseDown {
+                button: Button::Left,
+                pos: None,
+            })
+        ));
         assert!(matches!(
             translate(BTN_LEFT, 0),
             Some(InputEvent::MouseUp {

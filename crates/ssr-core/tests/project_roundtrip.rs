@@ -394,7 +394,7 @@ fn legacy_session_export_still_works() {
     let scratch = Scratch::new("legacy-export");
     let dir = scratch.path("session");
     let mut session = ssr_core::Session::new(&dir, Lang::En).unwrap();
-    session.record_click(ssr_core::Button::Left, Some((1, 2)), None, None);
+    session.record_click(ssr_core::Button::Left, None, Some((1, 2)), None, None);
     session.stop();
     let zip = scratch.path("s.zip");
     export::export_zip(&session, &zip, &Progress::new(), Lang::En).unwrap();
@@ -606,6 +606,9 @@ fn office_exports_are_complete_packages() {
     let notes = member_text(&deck, "ppt/notesSlides/notesSlide2.xml");
     assert!(notes.contains("1. Open &lt;Settings&gt; &amp; wait"));
     assert!(notes.contains(">First line<") && notes.contains(">Last<"));
+    // PowerPoint opens it with the notes under the slide.
+    let view = member_text(&deck, "ppt/viewProps.xml");
+    assert!(view.contains("<p:restoredTop sz=\"70000\"/>"));
     doc.close();
 }
 

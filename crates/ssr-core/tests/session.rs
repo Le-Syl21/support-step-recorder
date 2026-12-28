@@ -48,7 +48,7 @@ fn records_text_then_click_and_exports() {
     });
 
     // Un clic vide d'abord le texte (étape Text), puis crée l'étape Click.
-    session.record_click(Button::Left, Some((260, 130)), window, None);
+    session.record_click(Button::Left, None, Some((260, 130)), window, None);
     session.stop();
 
     assert_eq!(session.steps.len(), 2, "une étape Text + une étape Click");
@@ -85,4 +85,71 @@ fn records_text_then_click_and_exports() {
 
     let _ = fs::remove_dir_all(&dir);
     let _ = fs::remove_file(&zip);
+}
+
+/// Both halves of a click recorded: two steps, that say which one they show,
+/// also in the guide read back from its JSON.
+#[test]
+fn the_press_and_the_release_are_two_steps() {
+    use ssr_core::ClickPhase::{Press, Release};
+    let dir = unique_dir("halves");
+    let mut session = Session::new(&dir, Lang::En).unwrap();
+    session.record_click(Button::Left, Some(Press), Some((1, 2)), None, None);
+    session.record_click(Button::Left, Some(Release), Some((9, 2)), None, None);
+    session.record_click(Button::Left, None, Some((9, 2)), None, None);
+    let titles: Vec<_> = session
+        .steps
+        .iter()
+        .map(|s| s.auto_title(Lang::En))
+        .collect();
+    assert_eq!(
+        titles,
+        [
+            "Left click (pressed) on the active window",
+            "Left click (released) on the active window",
+            "Left click on the active window",
+        ]
+    );
+    let json = serde_json::to_string(&session.steps).unwrap();
+    assert_eq!(json.matches("\"phase\"").count(), 2);
+    let back: Vec<ssr_core::Step> = serde_json::from_str(&json).unwrap();
+    assert_eq!(back[1].auto_title(Lang::En), titles[1]);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// The text goes with the window clicked before it, not with the next one.
+#[test]
+fn text_belongs_to_the_window_it_was_typed_in() {
+    let dir = unique_dir("typed-in");
+    let mut session = Session::new(&dir, Lang::En).unwrap();
+    let window = |title: &str| {
+        Some(WindowInfo {
+            title: title.into(),
+            ..Default::default()
+        })
+    };
+    let typed = |session: &mut Session, text: &str| {
+        session.apply_key(KeyToken::Insert(text.into()));
+    };
+    typed(&mut session, "a");
+    session.record_click(Button::Left, None, None, window("Form"), None);
+    typed(&mut session, "b");
+    session.record_click(Button::Left, None, None, window("Mail"), None);
+    typed(&mut session, "c");
+    session.stop();
+    let texts: Vec<_> = session
+        .steps
+        .iter()
+        .filter(|s| matches!(s.action, ssr_core::Action::Text { .. }))
+        .map(|s| s.description.as_str())
+        .collect();
+    assert_eq!(
+        texts,
+        [
+            "Typed “a” in « Form »",
+            "Typed “b” in « Form »",
+            "Typed “c” in « Mail »"
+        ]
+    );
+    let _ = fs::remove_dir_all(&dir);
 }

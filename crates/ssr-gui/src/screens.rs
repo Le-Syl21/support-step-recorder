@@ -3,6 +3,7 @@
 
 use eframe::egui;
 use egui::{Margin, RichText, Stroke};
+use ssr_core::{CaptureMoment, Lang};
 
 use crate::app::{App, Intent, Status};
 use crate::icons::{self, Icon};
@@ -17,7 +18,7 @@ pub fn idle(app: &mut App, root: &mut egui::Ui) {
         let p = pal(ui.ctx());
         egui::ScrollArea::vertical().show(ui, |ui| {
             let width = ui.available_width().min(560.0);
-            let spare = ui.available_height() - 470.0;
+            let spare = ui.available_height() - 540.0;
             ui.add_space((spare / 2.0).clamp(12.0, 120.0));
             ui.vertical_centered(|ui| {
                 ui.set_max_width(width);
@@ -68,7 +69,7 @@ pub fn idle(app: &mut App, root: &mut egui::Ui) {
                         ));
 
                         ui.add_space(18.0);
-                        ui.horizontal(|ui| {
+                        ui.horizontal_wrapped(|ui| {
                             if widgets::big_button(
                                 ui,
                                 Kind::Record,
@@ -79,7 +80,14 @@ pub fn idle(app: &mut App, root: &mut egui::Ui) {
                             {
                                 app.request(Intent::NewRecording);
                             }
+                            capture_moment(app, ui);
                         });
+                        ui.add_space(4.0);
+                        ui.label(
+                            RichText::new(moment_help(app.prefs.capture_moment, lang))
+                                .size(theme::SIZE_SMALL)
+                                .color(p.text_muted),
+                        );
                         ui.add_space(8.0);
                         ui.horizontal_wrapped(|ui| {
                             if widgets::button(
@@ -137,6 +145,74 @@ pub fn idle(app: &mut App, root: &mut egui::Ui) {
             });
         });
     });
+}
+
+/// When a click takes its screenshot, next to the Record button.
+fn capture_moment(app: &mut App, ui: &mut egui::Ui) {
+    let lang = app.lang;
+    let segs = CaptureMoment::ALL.map(|moment| {
+        let (label, tip) = match moment {
+            CaptureMoment::Press => (
+                lang.pick("À l'appui", "On press", "Al pulsar"),
+                lang.pick(
+                    "Capturer quand le bouton de la souris est enfoncé",
+                    "Take the screenshot when the mouse button goes down",
+                    "Capturar al pulsar el botón del ratón",
+                ),
+            ),
+            CaptureMoment::Release => (
+                lang.pick("Au relâchement", "On release", "Al soltar"),
+                lang.pick(
+                    "Capturer quand le bouton de la souris est relâché",
+                    "Take the screenshot when the mouse button is let go",
+                    "Capturar al soltar el botón del ratón",
+                ),
+            ),
+            CaptureMoment::Both => (
+                lang.pick("Les deux", "Both", "Ambos"),
+                lang.pick(
+                    "Capturer à l'appui et au relâchement",
+                    "Take a screenshot at both moments",
+                    "Capturar en ambos momentos",
+                ),
+            ),
+        };
+        widgets::Seg {
+            icon: None,
+            label: Some(label),
+            tip,
+        }
+    });
+    let current = app.prefs.capture_moment;
+    let selected = CaptureMoment::ALL
+        .iter()
+        .position(|m| *m == current)
+        .unwrap_or(0);
+    if let Some(i) = widgets::segmented(ui, &segs, selected) {
+        app.prefs.capture_moment = CaptureMoment::ALL[i];
+    }
+}
+
+/// What the choice changes in the guide, in words: nobody knows it before
+/// having been caught by it.
+fn moment_help(moment: CaptureMoment, lang: Lang) -> &'static str {
+    match moment {
+        CaptureMoment::Press => lang.pick(
+            "La capture est prise dès que vous appuyez sur le bouton de la souris, avant que l'application réagisse : on y voit ce que vous cliquez, avec son infobulle. Le bon choix pour la plupart des guides, surtout quand un clic change de page (site web, Power BI…).",
+            "The screenshot is taken as soon as you press the mouse button, before the application reacts: it shows what you click, with its tooltip. The right choice for most guides, above all when a click changes the page (website, Power BI…).",
+            "La captura se toma en cuanto pulsas el botón del ratón, antes de que la aplicación reaccione: muestra lo que pulsas, con su mensaje emergente. La mejor opción para la mayoría de las guías, sobre todo cuando un clic cambia de página (sitio web, Power BI…).",
+        ),
+        CaptureMoment::Release => lang.pick(
+            "La capture est prise quand vous relâchez le bouton : on y voit où finit un glisser-déposer, ou ce que vous venez de sélectionner. Mais après un simple clic, l'application affiche peut-être déjà la page suivante.",
+            "The screenshot is taken when you let the button go: it shows where a drag and drop ends, or what you just selected. But after a simple click, the application may already show its next page.",
+            "La captura se toma al soltar el botón: muestra dónde termina un arrastrar y soltar, o lo que acabas de seleccionar. Pero tras un simple clic, la aplicación puede mostrar ya la página siguiente.",
+        ),
+        CaptureMoment::Both => lang.pick(
+            "Deux captures par clic, donc deux étapes : l'appui, puis le relâchement. Rien ne manque, et un glisser-déposer montre son début et sa fin. À l'arrêt, supprimez dans l'éditeur les étapes dont vous n'avez pas besoin.",
+            "Two screenshots for each click, so two steps: the press, then the release. Nothing is missed, and a drag and drop shows its start and its end. When you stop, delete the steps you do not need in the editor.",
+            "Dos capturas por clic, es decir, dos pasos: al pulsar y al soltar. No falta nada, y un arrastrar y soltar muestra su principio y su final. Al detener la grabación, elimina en el editor los pasos que no necesites.",
+        ),
+    }
 }
 
 /// Guides left unsaved by a crash: recover or discard each.

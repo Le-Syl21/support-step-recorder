@@ -6,7 +6,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use chrono::{DateTime, Local};
 
-use crate::model::{Action, Step, WindowInfo};
+use crate::model::{Action, ClickPhase, Step, WindowInfo};
 use crate::text::KeyToken;
 
 /// Une session d'enregistrement vivante.
@@ -26,6 +26,8 @@ pub struct Session {
 
     start_ms: u128,
     pending_text: String,
+    /// The window of the last click: the one the text is typed in.
+    clicked_window: Option<WindowInfo>,
     screenshot_counter: usize,
 }
 
@@ -43,6 +45,7 @@ impl Session {
             lang,
             start_ms: now_ms(),
             pending_text: String::new(),
+            clicked_window: None,
             screenshot_counter: 0,
         })
     }
@@ -58,25 +61,29 @@ impl Session {
     }
 
     /// Vide le tampon de texte en une étape `Text`, s'il n'est pas vide.
+    /// `window`: where it was typed when nothing was clicked before.
     pub fn flush_text(&mut self, window: Option<WindowInfo>) {
         let content = std::mem::take(&mut self.pending_text);
         if content.trim().is_empty() {
             return;
         }
         let action = Action::Text { content };
-        self.push_step(action, window, None);
+        self.push_step(action, self.clicked_window.clone().or(window), None);
     }
 
-    /// Enregistre un clic (le texte en attente est d'abord vidé).
+    /// Enregistre un clic (le texte en attente est d'abord vidé). `phase`: the
+    /// half of the click this step shows, when both are recorded.
     pub fn record_click(
         &mut self,
         button: crate::input::Button,
+        phase: Option<ClickPhase>,
         global: Option<(i32, i32)>,
         window: Option<WindowInfo>,
         screenshot: Option<String>,
     ) {
         // Le texte tapé avant ce clic constitue une étape distincte qui le précède.
         self.flush_text(window.clone());
+        self.clicked_window.clone_from(&window);
 
         // Position connue sur X11/Windows/macOS ; absente sur Wayland (evdev).
         let pos = global.map(|(x, y)| {
@@ -93,6 +100,7 @@ impl Session {
                 y: Some(y),
                 rel_x: Some(rel_x),
                 rel_y: Some(rel_y),
+                phase,
             },
             None => Action::Click {
                 button,
@@ -100,6 +108,7 @@ impl Session {
                 y: None,
                 rel_x: None,
                 rel_y: None,
+                phase,
             },
         };
         self.push_step(action, window, screenshot);

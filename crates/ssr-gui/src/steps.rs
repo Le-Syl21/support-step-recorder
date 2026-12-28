@@ -5,7 +5,8 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use ssr_core::{
-    session::Session, Action, EditorDocument, Lang, Step, StepKind, StepSource, WindowInfo,
+    model::click_title, session::Session, Action, EditorDocument, Lang, Step, StepKind, StepSource,
+    WindowInfo,
 };
 use uuid::Uuid;
 
@@ -102,14 +103,7 @@ impl StepRow {
                 .to_string();
         }
         match &self.action {
-            Action::Click { button, .. } => {
-                let b = button.label(lang);
-                match lang {
-                    Lang::Fr => format!("Clic {b}"),
-                    Lang::Es => format!("Clic {b}"),
-                    Lang::En => format!("{} click", capitalize(&b)),
-                }
-            }
+            Action::Click { button, phase, .. } => click_title(*button, *phase, lang),
             Action::Text { .. } => lang
                 .pick("Saisie au clavier", "Typing", "Escritura con el teclado")
                 .to_string(),
@@ -233,15 +227,6 @@ pub fn offset(ms: u128, lang: Lang) -> String {
 /// Typed text shown on one line, with the Enter key made visible.
 pub fn shown_text(content: &str) -> String {
     content.replace('\n', " \u{23ce} ")
-}
-
-/// Upper-case the first letter ("left" → "Left").
-fn capitalize(s: &str) -> String {
-    let mut c = s.chars();
-    match c.next() {
-        Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
-        None => String::new(),
-    }
 }
 
 #[cfg(test)]

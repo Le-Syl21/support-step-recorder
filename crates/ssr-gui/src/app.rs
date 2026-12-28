@@ -478,7 +478,8 @@ impl App {
                 return;
             }
         };
-        match Recorder::start(dir, self.progress.clone(), self.lang) {
+        let moment = self.prefs.capture_moment;
+        match Recorder::start(dir, self.progress.clone(), self.lang, moment) {
             Ok(rec) => {
                 self.status = Status::Recording(rec.backend_name());
                 self.recorder = Some(rec);

@@ -10,7 +10,7 @@ use egui::{
     text::LayoutJob, Align, CornerRadius, FontId, Galley, Margin, Rect, RichText, Role, Sense,
     Stroke, TextFormat, Vec2, WidgetInfo,
 };
-use ssr_core::{Action, Lang};
+use ssr_core::{Action, ClickPhase, Lang};
 use uuid::Uuid;
 
 use crate::app::{App, Draft, Stage};
@@ -1069,11 +1069,21 @@ fn metadata(ui: &mut egui::Ui, row: &StepRow, lang: Lang, grid: Option<usize>) {
             y,
             rel_x,
             rel_y,
+            phase,
         } => {
             items.push((
                 Icon::Mouse,
                 lang.pick("Action", "Action", "Acción"),
-                lang.pick("Clic", "Click", "Clic").into(),
+                match phase {
+                    None => lang.pick("Clic", "Click", "Clic"),
+                    Some(ClickPhase::Press) => {
+                        lang.pick("Clic (appui)", "Click (pressed)", "Clic (al pulsar)")
+                    }
+                    Some(ClickPhase::Release) => {
+                        lang.pick("Clic (relâchement)", "Click (released)", "Clic (al soltar)")
+                    }
+                }
+                .into(),
             ));
             items.push((
                 Icon::Mouse,

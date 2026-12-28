@@ -30,6 +30,10 @@ use eframe::egui;
 const APP_NAME: &str = "Support Step Recorder";
 
 fn main() -> eframe::Result {
+    if std::env::args().nth(1).as_deref() == Some("--version") {
+        println!("{APP_NAME} {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
     // `ssr guide.ssrproj` / `ssr recording.zip`: open that file at start.
     let open = std::env::args_os()
         .nth(1)

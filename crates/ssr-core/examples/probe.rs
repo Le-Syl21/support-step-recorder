@@ -1,34 +1,21 @@
-//! Sonde de diagnostic : affiche les événements clavier/souris captés par
-//! `device_query` pendant ~10 s. Sert à vérifier si la capture globale
-//! fonctionne dans l'environnement courant (X11 vs Wayland).
+//! Prints the clicks and the keys the recorder sees for ten seconds: does the
+//! capture work in this environment?
 
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
-use std::time::Duration;
-
-use device_query::{DeviceEvents, DeviceEventsHandler};
+use std::sync::mpsc::channel;
+use std::time::{Duration, Instant};
 
 fn main() {
-    let handler = DeviceEventsHandler::new(Duration::from_millis(10))
-        .expect("boucle d'événements indisponible");
-
-    let count = Arc::new(AtomicUsize::new(0));
-
-    let c = count.clone();
-    let _g1 = handler.on_mouse_down(move |b| {
-        c.fetch_add(1, Ordering::SeqCst);
-        println!("MOUSE DOWN {b:?}");
-    });
-    let c = count.clone();
-    let _g2 = handler.on_key_down(move |k| {
-        c.fetch_add(1, Ordering::SeqCst);
-        println!("KEY DOWN  {k:?}");
-    });
-
-    println!(">> Cliquez et tapez n'importe où pendant 10 secondes...");
-    std::thread::sleep(Duration::from_secs(10));
-    println!(
-        ">> Terminé. {} événement(s) capté(s).",
-        count.load(Ordering::SeqCst)
-    );
+    let backend = ssr_core::input::select();
+    println!("{}: click and type anywhere for 10 s", backend.name());
+    let (tx, rx) = channel();
+    let _listening = backend
+        .start(tx, ssr_core::Lang::detect())
+        .expect("listening");
+    let end = Instant::now() + Duration::from_secs(10);
+    let mut count = 0;
+    while let Ok(event) = rx.recv_timeout(end.saturating_duration_since(Instant::now())) {
+        count += 1;
+        println!("{event:?}");
+    }
+    println!("{count} events");
 }

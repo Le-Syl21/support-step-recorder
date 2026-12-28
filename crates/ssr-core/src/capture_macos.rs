@@ -1,38 +1,78 @@
 //! Backend de capture par-fenêtre natif macOS via ScreenCaptureKit.
 //!
 //! `SCScreenshotManager::capture_image` est l'API one-shot de SCK (pas de flux à
-//! monter/démonter), idéale pour un snapshot au clic. On cible la fenêtre au
-//! premier plan et on exclut la nôtre.
-//!
-//! NOTE : écrit sans machine macOS pour tester — validé à la compilation en CI,
-//! la correction runtime reste à vérifier sur un Mac.
+//! monter/démonter), idéale pour un snapshot au clic. On cible la fenêtre
+//! cliquée et on exclut la nôtre.
 
 use image::RgbaImage;
 use screencapturekit::screenshot_manager::{CGImageExt, SCScreenshotManager};
-use screencapturekit::shareable_content::SCShareableContent;
+use screencapturekit::shareable_content::{SCShareableContent, SCWindow};
 use screencapturekit::stream::configuration::SCStreamConfiguration;
 use screencapturekit::stream::content_filter::SCContentFilter;
 
 use crate::capture::{draw_click_marker, Grab, GrabError};
 use crate::model::WindowInfo;
 
-/// Capture la fenêtre au premier plan pour un clic. `None` si c'est notre propre
-/// fenêtre ou si la capture échoue.
-pub fn capture_for_click(pos: Option<(i32, i32)>) -> Grab {
-    let content = SCShareableContent::get().map_err(|_| GrabError::Failed)?;
-    let own_pid = std::process::id() as i32;
-
-    // `windows()` est ordonné de l'avant vers l'arrière : la première fenêtre
-    // normale (layer 0) visible, qui n'est pas la nôtre, approxime le focus.
-    let window = content
+/// The windows on the screen, from the front to the back. ScreenCaptureKit
+/// lists them in no order: the list of the window server, which xcap reads,
+/// has it.
+fn windows() -> Option<Vec<SCWindow>> {
+    let order: Vec<u32> = xcap::Window::all()
+        .ok()?
+        .iter()
+        .filter_map(|w| w.id().ok())
+        .collect();
+    let rank = |w: &SCWindow| order.iter().position(|id| *id == w.window_id());
+    let mut windows: Vec<SCWindow> = SCShareableContent::get()
+        .ok()?
         .windows()
         .into_iter()
-        .find(|w| {
-            w.is_on_screen()
-                && w.window_layer() == 0
-                && w.owning_application().map(|a| a.process_id()).unwrap_or(0) != own_pid
+        .filter(|w| w.is_on_screen() && rank(w).is_some())
+        .collect();
+    windows.sort_by_key(rank);
+    Some(windows)
+}
+
+/// The window a click is for: the one under the pointer, which may come to the
+/// front after the button goes down. The menus of the front application are
+/// above the layer of the windows (0): a click on one is for its window. So is
+/// one on the menu bar or the Dock.
+fn clicked_window(windows: &[SCWindow], pos: Option<(i32, i32)>) -> Option<&SCWindow> {
+    let front = windows.iter().find(|w| w.window_layer() == 0)?;
+    let under = pos.and_then(|(x, y)| {
+        let (x, y) = (f64::from(x), f64::from(y));
+        windows.iter().find(|w| {
+            let f = w.frame();
+            let inside = x >= f.origin.x
+                && y >= f.origin.y
+                && x < f.origin.x + f.size.width
+                && y < f.origin.y + f.size.height;
+            inside && (w.window_layer() == 0 || pid(w) == pid(front))
         })
-        .ok_or(GrabError::Failed)?;
+    });
+    Some(under.filter(|w| w.window_layer() == 0).unwrap_or(front))
+}
+
+fn pid(window: &SCWindow) -> i32 {
+    window
+        .owning_application()
+        .map_or(0, |app| app.process_id())
+}
+
+/// Whether a click there is for one of our own windows.
+pub fn own_window_at(x: i32, y: i32) -> bool {
+    windows().is_some_and(|windows| {
+        clicked_window(&windows, Some((x, y))).is_some_and(|w| pid(w) == std::process::id() as i32)
+    })
+}
+
+/// Capture la fenêtre visée par un clic. `OwnWindow` si c'est la nôtre.
+pub fn capture_for_click(pos: Option<(i32, i32)>) -> Grab {
+    let windows = windows().ok_or(GrabError::Failed)?;
+    let window = clicked_window(&windows, pos).ok_or(GrabError::Failed)?;
+    if pid(window) == std::process::id() as i32 {
+        return Err(GrabError::OwnWindow);
+    }
 
     let frame = window.frame();
     let info = WindowInfo {
@@ -52,7 +92,7 @@ pub fn capture_for_click(pos: Option<(i32, i32)>) -> Grab {
     };
 
     let filter = SCContentFilter::create()
-        .with_window(&window)
+        .with_window(window)
         .build()
         .map_err(|_| GrabError::Failed)?;
     let config = SCStreamConfiguration::new()

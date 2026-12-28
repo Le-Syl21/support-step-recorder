@@ -18,6 +18,15 @@ pub struct WindowInfo {
     pub height: u32,
 }
 
+/// The half of a click a step shows, when both are recorded
+/// ([`crate::recorder::CaptureMoment::Both`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ClickPhase {
+    Press,
+    Release,
+}
+
 /// Nature d'une étape enregistrée.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -34,6 +43,9 @@ pub enum Action {
         rel_x: Option<i32>,
         #[serde(skip_serializing_if = "Option::is_none")]
         rel_y: Option<i32>,
+        /// Absent when the step stands for the whole click.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        phase: Option<ClickPhase>,
     },
     /// Texte saisi au clavier (agrégé entre deux clics).
     Text { content: String },
@@ -183,12 +195,12 @@ impl Step {
             });
 
         match action {
-            Action::Click { button, .. } => {
-                let b = button.label(lang);
+            Action::Click { button, phase, .. } => {
+                let click = click_title(*button, *phase, lang);
                 match lang {
-                    Lang::Fr => format!("Clic {b} sur {target}"),
-                    Lang::En => format!("{} click on {target}", capitalize(&b)),
-                    Lang::Es => format!("Clic {b} en {target}"),
+                    Lang::Fr => format!("{click} sur {target}"),
+                    Lang::En => format!("{click} on {target}"),
+                    Lang::Es => format!("{click} en {target}"),
                 }
             }
             Action::Text { content } => {
@@ -201,6 +213,22 @@ impl Step {
             }
         }
     }
+}
+
+/// "Left click", or "Left click (pressed)" and "Left click (released)" when
+/// both halves are recorded.
+pub fn click_title(button: Button, phase: Option<ClickPhase>, lang: Lang) -> String {
+    let b = button.label(lang);
+    let click = match lang {
+        Lang::Fr | Lang::Es => format!("Clic {b}"),
+        Lang::En => format!("{} click", capitalize(&b)),
+    };
+    let half = match phase {
+        None => return click,
+        Some(ClickPhase::Press) => lang.pick("appui", "pressed", "al pulsar"),
+        Some(ClickPhase::Release) => lang.pick("relâchement", "released", "al soltar"),
+    };
+    format!("{click} ({half})")
 }
 
 /// Met la première lettre en majuscule (« left » → « Left »).

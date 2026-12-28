@@ -233,6 +233,11 @@ fn presentation<O: Write + Seek>(package: &mut Package<O>, slides: usize) -> io:
             "theme/theme1.xml".to_owned(),
         ),
     ];
+    rels.push((
+        "rIdView".to_owned(),
+        "viewProps",
+        "viewProps.xml".to_owned(),
+    ));
     rels.extend((1..=slides).map(|n| {
         (
             format!("rIdSlide{n}"),
@@ -240,7 +245,17 @@ fn presentation<O: Write + Seek>(package: &mut Package<O>, slides: usize) -> io:
             format!("slides/slide{n}.xml"),
         )
     }));
-    package.rels("ppt/presentation.xml", &rels)
+    package.rels("ppt/presentation.xml", &rels)?;
+    // What PowerPoint opens the file on: the slide, with the notes under it.
+    // They have the instructions, and PowerPoint hides them by default: the
+    // slide gets 70 % of the height, and leaves the rest to them.
+    package.part(
+        "ppt/viewProps.xml",
+        "application/vnd.openxmlformats-officedocument.presentationml.viewProps+xml",
+        &format!(
+            "<p:viewPr {NS} lastView=\"sldView\"><p:normalViewPr horzBarState=\"restored\"><p:restoredLeft sz=\"15000\"/><p:restoredTop sz=\"70000\"/></p:normalViewPr></p:viewPr>"
+        ),
+    )
 }
 
 /// A placeholder of a master or a layout, with its place on the page.

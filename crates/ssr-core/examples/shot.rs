@@ -1,55 +1,41 @@
-//! Sonde xcap : teste la détection de fenêtres et la capture d'écran sur
-//! l'environnement courant (notamment Wayland).
+//! Takes the screenshot of a click without the click: which window does it
+//! find under the pointer, and how long does it take?
+//!
+//! `shot X Y OUT.webp [TIMES]`
 
-use xcap::{Monitor, Window};
+use std::time::Instant;
+
+use ssr_core::capture::{encode_webp, Screen};
+use ssr_core::writer::Pixels;
 
 fn main() {
-    match Window::all() {
-        Ok(wins) => {
-            let focused = wins
-                .iter()
-                .filter(|w| w.is_focused().unwrap_or(false))
-                .count();
-            println!(
-                "Window::all = {} fenêtre(s), dont {focused} focus",
-                wins.len()
-            );
-            for w in wins.iter().take(5) {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let [x, y, out, times @ ..] = &args[..] else {
+        eprintln!("shot X Y OUT.webp [TIMES]");
+        return;
+    };
+    let pos = x.parse().ok().zip(y.parse().ok());
+    // (opens the link to the macOS display server, as a GUI does)
+    let _ = xcap::Monitor::all();
+    let screen = Screen::new();
+    for _ in 0..times.first().and_then(|n| n.parse().ok()).unwrap_or(1) {
+        let start = Instant::now();
+        let own = ssr_core::capture::click_on_own_window(pos);
+        println!("{} ms, our own window: {own}", start.elapsed().as_millis());
+        let capture = screen.capture_for_click(pos);
+        let elapsed = start.elapsed().as_millis();
+        match capture {
+            Some((Pixels::Rgba(image), window)) => {
                 println!(
-                    "  - «{}» app={} focus={:?} {}x{}",
-                    w.title().unwrap_or_default(),
-                    w.app_name().unwrap_or_default(),
-                    w.is_focused(),
-                    w.width().unwrap_or(0),
-                    w.height().unwrap_or(0),
+                    "{elapsed} ms, {}x{}, {window:?}",
+                    image.width(),
+                    image.height()
                 );
+                std::fs::write(out, encode_webp(&image, 80.0)).expect("writing the picture");
             }
+            #[cfg(target_os = "linux")]
+            Some((Pixels::Portal(_), _)) => println!("{elapsed} ms, a frame of the portal"),
+            None => println!("{elapsed} ms, our own window"),
         }
-        Err(e) => println!("Window::all ERREUR: {e}"),
-    }
-
-    match Monitor::all() {
-        Ok(mons) => {
-            println!("Monitor::all = {} moniteur(s)", mons.len());
-            if let Some(m) = mons.first() {
-                match m.capture_image() {
-                    Ok(img) => {
-                        let bytes =
-                            webp::Encoder::from_rgba(img.as_raw(), img.width(), img.height())
-                                .encode(80.0)
-                                .to_vec();
-                        std::fs::write("/tmp/ssr-shot.webp", &bytes).unwrap();
-                        println!(
-                            "Capture moniteur OK: {}x{} -> /tmp/ssr-shot.webp ({} octets)",
-                            img.width(),
-                            img.height(),
-                            bytes.len()
-                        );
-                    }
-                    Err(e) => println!("capture_image ERREUR: {e}"),
-                }
-            }
-        }
-        Err(e) => println!("Monitor::all ERREUR: {e}"),
     }
 }

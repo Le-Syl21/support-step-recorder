@@ -2,7 +2,7 @@
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use image::RgbaImage;
 use webp::{Encoder, WebPConfig};
@@ -11,12 +11,41 @@ use xcap::{Monitor, Window};
 use crate::model::WindowInfo;
 use crate::writer::Pixels;
 
-/// Renvoie la fenêtre ayant actuellement le focus, si elle est identifiable.
-pub fn focused_window() -> Option<Window> {
-    Window::all()
-        .ok()?
-        .into_iter()
-        .find(|w| w.is_focused().unwrap_or(false))
+/// How long the focus is waited for after a click.
+const FOCUS_DELAY: Duration = Duration::from_millis(80);
+
+/// The window a click is for: the focused one, once the click has given the
+/// focus to the window it lands on. The button goes down a little before
+/// that. The focus does not move for a menu that hangs out of its window over
+/// another one: after the delay, the focused window is the right one.
+fn clicked_window(pos: Option<(i32, i32)>) -> Option<Window> {
+    let start = Instant::now();
+    loop {
+        let windows = Window::all().ok()?;
+        let under = pos.and_then(|(x, y)| window_at(&windows, x, y)?.id().ok());
+        let focused = windows
+            .into_iter()
+            .find(|w| w.is_focused().unwrap_or(false));
+        let there = under.is_none() || focused.as_ref().and_then(|w| w.id().ok()) == under;
+        if there || start.elapsed() >= FOCUS_DELAY {
+            return focused;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+/// xcap lists the windows from the top of the stack down: the first one that
+/// contains the point is the one under the pointer.
+fn window_at(windows: &[Window], x: i32, y: i32) -> Option<&Window> {
+    windows
+        .iter()
+        .filter(|w| !w.is_minimized().unwrap_or(false))
+        .find(|w| {
+            let (Ok(wx), Ok(wy), Ok(ww), Ok(wh)) = (w.x(), w.y(), w.width(), w.height()) else {
+                return false;
+            };
+            x >= wx && y >= wy && x < wx + ww as i32 && y < wy + wh as i32
+        })
 }
 
 /// Vrai si `window` appartient à notre propre process (l'IHM du recorder).
@@ -53,24 +82,16 @@ fn own_window_at(x: i32, y: i32) -> bool {
     }
 }
 
-/// X11 and macOS: xcap lists the windows from the top of the stack down, so
-/// the first one containing the point is the one under the pointer. Wayland
-/// gives no window positions: nothing matches, the click is kept.
-#[cfg(not(target_os = "windows"))]
+#[cfg(target_os = "macos")]
+use crate::capture_macos::own_window_at;
+
+/// X11. Wayland gives no window positions: nothing matches, the click is kept.
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 fn own_window_at(x: i32, y: i32) -> bool {
     let Ok(windows) = Window::all() else {
         return false;
     };
-    windows
-        .iter()
-        .filter(|w| !w.is_minimized().unwrap_or(false))
-        .find(|w| {
-            let (Ok(wx), Ok(wy), Ok(ww), Ok(wh)) = (w.x(), w.y(), w.width(), w.height()) else {
-                return false;
-            };
-            x >= wx && y >= wy && x < wx + ww as i32 && y < wy + wh as i32
-        })
-        .is_some_and(is_own_window)
+    window_at(&windows, x, y).is_some_and(is_own_window)
 }
 
 /// Extrait les métadonnées d'une fenêtre (au mieux ; champs vides sinon).
@@ -332,7 +353,7 @@ pub fn usable_window(window: &Window) -> bool {
 ///
 /// Dessine le marqueur de clic si la position du curseur `pos` est connue.
 pub fn capture_for_click_xcap(pos: Option<(i32, i32)>) -> Grab {
-    let window = focused_window().filter(usable_window);
+    let window = clicked_window(pos).filter(usable_window);
     if let Some(window) = &window {
         // Ne jamais capturer notre propre fenêtre : un clic sur l'IHM du
         // recorder (Arrêter, panneau de revue…) ne doit pas devenir une étape.

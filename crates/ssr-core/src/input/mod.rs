@@ -8,6 +8,8 @@ use std::any::Any;
 use std::io;
 use std::sync::mpsc::Sender;
 
+use crate::i18n::Lang;
+
 pub mod devicequery;
 #[cfg(target_os = "linux")]
 pub mod evdev_backend;
@@ -50,8 +52,13 @@ impl Button {
 /// Événement d'entrée normalisé, indépendant du backend.
 #[derive(Clone, Debug)]
 pub enum InputEvent {
-    /// Clic relâché. `pos` = position absolue du curseur si le backend la connaît
-    /// (X11/Windows/macOS), `None` sur Wayland/evdev.
+    /// A button goes down. `pos`: the pointer on the screen, when the back end
+    /// knows it (X11, Windows, macOS); `None` under Wayland (evdev).
+    MouseDown {
+        button: Button,
+        pos: Option<(i32, i32)>,
+    },
+    /// The button is let go.
     MouseUp {
         button: Button,
         pos: Option<(i32, i32)>,
@@ -77,8 +84,9 @@ impl InputHandle {
 pub trait InputBackend: Send {
     /// Nom lisible (pour les logs/diagnostic).
     fn name(&self) -> &'static str;
-    /// Démarre la capture ; les événements sont poussés dans `tx`.
-    fn start(&self, tx: Sender<InputEvent>) -> io::Result<InputHandle>;
+    /// Démarre la capture ; les événements sont poussés dans `tx`. `lang`: of
+    /// the reason why it cannot, which the user reads.
+    fn start(&self, tx: Sender<InputEvent>, lang: Lang) -> io::Result<InputHandle>;
 }
 
 /// Sélectionne le backend adapté à l'environnement courant.

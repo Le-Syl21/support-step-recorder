@@ -42,7 +42,7 @@ fn a01_stopped_session_becomes_a_guide() {
     for i in 0..5 {
         let name = session.next_screenshot_name();
         std::fs::write(capture.join(&name), webp(8, 8, [i * 40, 0, 0])).unwrap();
-        session.record_click(Button::Left, Some((i as i32, 0)), None, Some(name));
+        session.record_click(Button::Left, None, Some((i as i32, 0)), None, Some(name));
     }
     session.stop();
     let doc = EditorDocument::from_session(&session, ws, "Recording", Lang::En).unwrap();
@@ -241,7 +241,7 @@ fn redacts_typed_text() {
         title: "Login".into(),
         ..Default::default()
     };
-    session.record_click(Button::Left, None, Some(w), None);
+    session.record_click(Button::Left, None, None, Some(w), None);
     session.stop();
     let mut doc = EditorDocument::from_session(&session, ws, "R", Lang::En).unwrap();
     let id = doc.steps()[0].id.unwrap();
@@ -268,8 +268,8 @@ fn a18_titles_and_languages() {
         app_name: "gnome-control-center".into(),
         ..Default::default()
     };
-    session.record_click(Button::Left, None, Some(w.clone()), None);
-    session.record_click(Button::Right, None, Some(w), None);
+    session.record_click(Button::Left, None, None, Some(w.clone()), None);
+    session.record_click(Button::Right, None, None, Some(w), None);
     session.stop();
     let mut doc = EditorDocument::from_session(&session, ws, "R", Lang::Fr).unwrap();
     let first = doc.steps()[0].id.unwrap();
