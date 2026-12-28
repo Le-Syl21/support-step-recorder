@@ -15,7 +15,7 @@ use ssr_core::export::ExportFormat;
 use ssr_core::import::{self, ImportLimits, ImportedRecording};
 use ssr_core::project::PROJECT_EXT;
 use ssr_core::workspace::{self, Recoverable, Workspace};
-use ssr_core::{export, EditorDocument, Lang, Progress, Recorder};
+use ssr_core::{export, EditorDocument, Lang, Permissions, Progress, Recorder};
 use uuid::Uuid;
 
 use crate::about::{self, About};
@@ -294,6 +294,8 @@ pub struct App {
     /// Interface language (also used for the generated reports).
     pub lang: Lang,
     pub prefs: Prefs,
+    /// What macOS lets the recording have.
+    pub allowed: Permissions,
     pub about: About,
     pub viewer: Viewer,
     pub enlarged: Option<Viewer>,
@@ -335,6 +337,7 @@ impl App {
             notice: None,
             allow_close: false,
             lang: prefs.lang(),
+            allowed: Permissions::ALL,
             prefs,
             about: About::new(&cc.egui_ctx),
             viewer: Viewer::default(),
@@ -478,6 +481,7 @@ impl App {
                 return;
             }
         };
+        self.allowed = Permissions::ask();
         let moment = self.prefs.capture_moment;
         match Recorder::start(dir, self.progress.clone(), self.lang, moment) {
             Ok(rec) => {

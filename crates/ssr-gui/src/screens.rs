@@ -3,7 +3,7 @@
 
 use eframe::egui;
 use egui::{Margin, RichText, Stroke};
-use ssr_core::{CaptureMoment, Lang};
+use ssr_core::{CaptureMoment, Lang, Permissions};
 
 use crate::app::{App, Intent, Status};
 use crate::icons::{self, Icon};
@@ -215,6 +215,32 @@ fn moment_help(moment: CaptureMoment, lang: Lang) -> &'static str {
     }
 }
 
+/// What is missing from the recording, and where macOS allows it.
+fn permissions_help(allowed: Permissions, lang: Lang) -> String {
+    let mut text = lang
+        .pick(
+            "macOS demande votre accord. Dans Réglages Système > Confidentialité et sécurité, activez « ssr » dans ces listes, puis relancez l'application :",
+            "macOS wants your permission. In System Settings > Privacy & Security, turn “ssr” on in these lists, then start the application again:",
+            "macOS pide tu permiso. En Ajustes del Sistema > Privacidad y seguridad, activa «ssr» en estas listas y reinicia la aplicación:",
+        )
+        .to_owned();
+    if !allowed.screen {
+        text += lang.pick(
+            "\n• Enregistrement de l'écran et des sons du système : sans lui, les captures ne montrent pas les fenêtres.",
+            "\n• Screen & System Audio Recording: without it, the screenshots do not show the windows.",
+            "\n• Grabación de pantalla y audio del sistema: sin ella, las capturas no muestran las ventanas.",
+        );
+    }
+    if !allowed.typing {
+        text += lang.pick(
+            "\n• Surveillance de l'entrée : sans elle, vos clics sont enregistrés, mais pas le texte que vous tapez.",
+            "\n• Input Monitoring: without it, your clicks are recorded, but not the text you type.",
+            "\n• Monitorización de entrada: sin ella se graban tus clics, pero no el texto que escribes.",
+        );
+    }
+    text
+}
+
 /// Guides left unsaved by a crash: recover or discard each.
 fn recovery(app: &mut App, ui: &mut egui::Ui) {
     if app.recoverable.is_empty() {
@@ -385,6 +411,15 @@ pub fn recording_banner(app: &mut App, root: &mut egui::Ui) {
                     }
                 },
             );
+            if app.allowed != Permissions::ALL {
+                ui.add_space(8.0);
+                banner(
+                    ui,
+                    Icon::Warning,
+                    p.warning,
+                    &permissions_help(app.allowed, lang),
+                );
+            }
         });
 }
 

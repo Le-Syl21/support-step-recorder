@@ -38,7 +38,7 @@ impl InputBackend for DeviceQueryBackend {
                 let stop = stop.clone();
                 move || {
                     // Made in its thread: under X11 the connection cannot move.
-                    let device = DeviceState::checked_new();
+                    let device = open_device();
                     let _ = ready.send(device.is_some());
                     if let Some(device) = device {
                         watch(&device, &tx, &stop);
@@ -50,28 +50,28 @@ impl InputBackend for DeviceQueryBackend {
             thread: Some(thread),
         };
         if !opened.recv().unwrap_or(false) {
-            return Err(io::Error::other(if cfg!(target_os = "macos") {
-                lang.pick(
-                    "macOS ne laisse pas cette application suivre la souris et le clavier. \
-                     Autorisez-la dans Réglages Système > Confidentialité et sécurité > \
-                     Accessibilité, puis recommencez.",
-                    "macOS does not let this application follow the mouse and the keyboard. \
-                     Allow it in System Settings > Privacy & Security > Accessibility, \
-                     then try again.",
-                    "macOS no deja que esta aplicación siga el ratón y el teclado. \
-                     Autorízala en Ajustes del Sistema > Privacidad y seguridad > \
-                     Accesibilidad y vuelve a intentarlo.",
-                )
-            } else {
-                lang.pick(
-                    "la souris et le clavier ne peuvent pas être lus",
-                    "the mouse and the keyboard cannot be read",
-                    "no se pueden leer el ratón y el teclado",
-                )
-            }));
+            return Err(io::Error::other(lang.pick(
+                "la souris et le clavier ne peuvent pas être lus",
+                "the mouse and the keyboard cannot be read",
+                "no se pueden leer el ratón y el teclado",
+            )));
         }
         Ok(InputHandle::new(guard))
     }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn open_device() -> Option<DeviceState> {
+    DeviceState::checked_new()
+}
+
+/// `checked_new` asks for the Accessibility permission, which lets a program
+/// control the whole Mac. Reading the mouse takes no permission, and the
+/// keyboard a lighter one: see [`crate::permissions`].
+#[cfg(target_os = "macos")]
+#[allow(clippy::unnecessary_wraps)]
+fn open_device() -> Option<DeviceState> {
+    Some(DeviceState)
 }
 
 /// Stops the thread when the recording ends.
@@ -190,8 +190,8 @@ mod tests {
     /// A second recording in the same run used to be refused (issue #19).
     #[test]
     fn listening_can_start_again() {
-        if DeviceState::checked_new().is_none() {
-            return; // no display, or no permission: nothing to listen to
+        if open_device().is_none() {
+            return; // no display: nothing to listen to
         }
         for _ in 0..3 {
             let (tx, rx) = channel();

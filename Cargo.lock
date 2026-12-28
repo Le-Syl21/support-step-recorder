@@ -4862,6 +4862,8 @@ dependencies = [
  "evdev",
  "image",
  "krilla",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
  "pipewire",
  "pollster",
  "screencapturekit",

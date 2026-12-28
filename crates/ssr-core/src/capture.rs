@@ -298,6 +298,11 @@ pub(crate) fn guarded<T: Send + 'static>(
 /// clic vise notre propre fenêtre ; sinon renvoie toujours quelque chose (au pire
 /// un placeholder), pour ne perdre aucune étape.
 fn grab_robust(pos: Option<(i32, i32)>) -> Option<(Pixels, Option<WindowInfo>)> {
+    // Without the permission macOS gives a picture of the desktop alone, and
+    // asks the user again at each click: once is enough (see `permissions`).
+    if !crate::Permissions::get().screen {
+        return Some((Pixels::Rgba(placeholder_image(None, pos)), None));
+    }
     // 1) Backend natif (Windows / macOS), isolé : un blocage ne gèle plus le consumer.
     #[cfg(any(target_os = "windows", target_os = "macos"))]
     match guarded(&NATIVE_GATE, NATIVE_TIMEOUT, move || {

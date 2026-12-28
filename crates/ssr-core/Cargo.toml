@@ -50,3 +50,6 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Wind
 # La feature `macos_14_0` active `SCScreenshotManager` (l'API one-shot).
 [target.'cfg(target_os = "macos")'.dependencies]
 screencapturekit = { version = "12", features = ["macos_14_0"] }
+# The list of the windows, with their order (the same crates as xcap's).
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFDictionary", "CFNumber", "CFString", "CFCGTypes"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGGeometry", "CGWindow"] }

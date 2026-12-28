@@ -1142,13 +1142,9 @@ fn metadata(ui: &mut egui::Ui, row: &StepRow, lang: Lang, grid: Option<usize>) {
             (Some(_), None) => lang
                 .pick("(sans titre)", "(untitled)", "(sin título)")
                 .into(),
-            (None, None) => lang
-                .pick(
-                    "inconnue (non exposée sous Wayland)",
-                    "unknown (not exposed under Wayland)",
-                    "desconocida (no expuesta en Wayland)",
-                )
-                .into(),
+            // (Wayland does not tell; elsewhere, the capture of the window
+            // failed and the screen was taken)
+            (None, None) => lang.pick("inconnue", "unknown", "desconocida").into(),
         },
     ));
     if let Some(a) = app_name {
