@@ -178,7 +178,7 @@ jobs:
   sign-apple:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: macos-latest
+    runs-on: macos-26-intel  # Signs both; GitHub is too often short of the ARM ones
     environment: signing
     steps:
       - name: Download the macOS artifacts
