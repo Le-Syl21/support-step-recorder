@@ -17,7 +17,7 @@ pub fn idle(app: &mut App, root: &mut egui::Ui) {
     egui::CentralPanel::default().show(root, |ui| {
         let p = pal(ui.ctx());
         egui::ScrollArea::vertical().show(ui, |ui| {
-            let width = ui.available_width().min(560.0);
+            let width = ui.available_width().min(590.0);
             let spare = ui.available_height() - 540.0;
             ui.add_space((spare / 2.0).clamp(12.0, 120.0));
             ui.vertical_centered(|ui| {
@@ -219,9 +219,9 @@ fn moment_help(moment: CaptureMoment, lang: Lang) -> &'static str {
 fn permissions_help(allowed: Permissions, lang: Lang) -> String {
     let mut text = lang
         .pick(
-            "macOS demande votre accord. Dans Réglages Système > Confidentialité et sécurité, activez « ssr » dans ces listes, puis relancez l'application :",
-            "macOS wants your permission. In System Settings > Privacy & Security, turn “ssr” on in these lists, then start the application again:",
-            "macOS pide tu permiso. En Ajustes del Sistema > Privacidad y seguridad, activa «ssr» en estas listas y reinicia la aplicación:",
+            "macOS demande votre accord. Dans Réglages Système > Confidentialité et sécurité, activez « ssr » (ou « Terminal » s'il l'a lancé) dans ces listes, puis relancez l'application :",
+            "macOS wants your permission. In System Settings > Privacy & Security, turn “ssr” on in these lists (or “Terminal”, if you started it from there), then start the application again:",
+            "macOS pide tu permiso. En Ajustes del Sistema > Privacidad y seguridad, activa «ssr» (o «Terminal», si lo iniciaste desde allí) en estas listas y reinicia la aplicación:",
         )
         .to_owned();
     if !allowed.screen {

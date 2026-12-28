@@ -45,6 +45,8 @@ pas à pas.</p>
 <a class="btn ghost" href="../fr/guide.html">Mode d'emploi</a>
 <a class="btn ghost" href="https://github.com/Le-Syl21/support-step-recorder">Code source</a></div>
 
+<figure class="shot app"><img src="../img/editor-fr.webp" width="1600" height="1074" loading="lazy" alt="L'éditeur de Support Step Recorder : les étapes à gauche, la capture avec un cercle rouge à l'endroit du clic, le titre et les consignes à droite"><figcaption>Après un enregistrement : les étapes, leurs captures, et où rédiger les consignes.</figcaption></figure>
+
 <h2>Pourquoi un nouvel enregistreur d'actions</h2>
 <p>Microsoft a déprécié l'Enregistreur d'actions utilisateur (<code>psr.exe</code>) et prévoit de le retirer d'une
 future version de Windows. Il n'a de toute façon jamais existé que sous Windows. <code>ssr</code> reprend le même
@@ -53,8 +55,8 @@ macOS et Linux, aussi bien sous X11 que sous Wayland.</p>
 
 <h2>Ce qu'il fait</h2>
 <ul>
-<li><strong>Capture au clic</strong> : la capture montre l'état <em>au moment</em> du clic, comme le vrai PSR ; un
-formulaire rempli est donc capturé avant son envoi.</li>
+<li><strong>Capture au clic</strong> : la capture est prise quand le bouton de la souris s'enfonce, comme le vrai PSR ; un
+formulaire rempli est donc capturé avant son envoi. Pour un glisser-déposer, choisissez le relâchement, ou les deux.</li>
 <li><strong>Texte saisi</strong> : ce que vous tapez entre deux clics devient une étape à part, placée avant le clic.</li>
 <li><strong>Infos sur la fenêtre</strong> : titre et application de la fenêtre, et sous Windows, macOS et X11 un
 cercle rouge à l'endroit du clic.</li>
@@ -63,7 +65,7 @@ wlroots…), avec une demande d'autorisation posée une fois puis mémorisée. <
 <li><strong>Fichiers légers</strong> : captures en WebP, et captures de fenêtre recadrées sur leur contenu, sans bandes noires.</li>
 <li><strong>Ne bloque jamais</strong> : l'encodage des images et l'écriture sur le disque se font dans un thread à part, le clic reste instantané.</li>
 <li><strong>Rapport HTML rejouable</strong> : mode relecture pas à pas, zoom au clic sur une capture, navigation au clavier.</li>
-<li>Interface en <strong>français et en anglais</strong>, choisie d'après la langue du système et modifiable avec le bouton <code>FR</code>/<code>EN</code>.</li>
+<li>Interface en <strong>français, en anglais et en espagnol</strong>, choisie d'après la langue du système et modifiable en haut de la fenêtre.</li>
 </ul>
 
 <h2>Le rapport</h2>

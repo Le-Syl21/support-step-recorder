@@ -84,6 +84,7 @@ h3 { font-size: 1.1rem; margin: 1.6rem 0 0.5rem; }
 
 figure.shot { margin: 1.2rem 0; }
 figure.shot img { display: block; border: 1px solid var(--line); border-radius: 10px; }
+figure.shot.app img { border: 0; border-radius: 12px; max-width: 100%; height: auto; }
 figure.shot figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 0.4rem; }
 
 .table { overflow-x: auto; margin: 0.8rem 0; }

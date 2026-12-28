@@ -27,13 +27,16 @@ screenshots, a `steps.json`, a Markdown copy and a self-contained, replayable
 **HTML report**; a **PDF**; a **Word** document; a **PowerPoint** presentation; or
 **Markdown** with its images, ready for a wiki.
 
-The interface is available in **English and French** (auto-detected from your
-locale, switchable with the `FR`/`EN` button).
+The interface is available in **English, French and Spanish** (picked from your
+locale, and changed at the top of the window).
 
 ### Features
 
-- **Capture on click**: grabs the state *at* the click (like a real PSR), so a
-  filled form is captured *before* it is submitted.
+- **Capture on click**: takes the picture as the mouse button goes down (like a
+  real PSR), before the application reacts: a filled form is captured *before*
+  it is submitted, a link before the page changes. Next to the Record button you
+  can choose the **release** instead, for the end of a drag and drop, or
+  **both**, as two steps, and delete the ones you do not need.
 - **Wayland-native**: screen capture via `xdg-desktop-portal` + **PipeWire**
   (works on GNOME, KDE, wlroots…), with a one-time **consent dialog** and a
   reusable token so it isn't asked again.
@@ -53,8 +56,9 @@ locale, switchable with the `FR`/`EN` button).
 - **Projects**: save the guide as `.ssrproj`, reopen it later, keep editing;
   exporting a ZIP is a separate action. Unsaved work is asked about before it is
   replaced, and recovered after a crash.
-- **Multi-OS by design**: Windows, macOS, Linux (X11 & Wayland). The macOS window capture
-  builds in CI but has not been tried on a real Mac yet: reports welcome.
+- **Multi-OS by design**: Windows, macOS, Linux (X11 & Wayland). On macOS the
+  clicks need no permission; the screenshots and the typed text each have their
+  own, and the recording says which one is missing.
 
 ### Capture backends
 
@@ -64,7 +68,7 @@ Input and screen capture are abstracted behind backends, chosen at compile time
 | Component | Windows / macOS / Linux X11 | Linux Wayland |
 |---|---|---|
 | **Input** (clicks / keys) | [`device_query`](https://crates.io/crates/device_query) | **`evdev`** (`/dev/input`) |
-| **Screen capture** | [`xcap`](https://crates.io/crates/xcap) (active window) | **`xdg-desktop-portal` + PipeWire** (user picks a window or screen) |
+| **Screen capture** (the window clicked) | Windows: a copy of the screen, or Windows.Graphics.Capture for a covered window. macOS: ScreenCaptureKit. X11: [`xcap`](https://crates.io/crates/xcap) | **`xdg-desktop-portal` + PipeWire** (user picks a window or screen) |
 
 > **Why a dedicated Wayland path?** Wayland forbids passive global input capture
 > by a normal client, so we read `/dev/input` directly (needs a `udev` rule, see
@@ -74,7 +78,8 @@ Input and screen capture are abstracted behind backends, chosen at compile time
 
 ### Workflow
 
-1. **Start** — screenshots are written to a **private** working folder
+1. **Start** — choose when a click takes its screenshot (on press, on release or
+   both), then record. Screenshots are written to a **private** working folder
    (`~/.cache/ssr` on Linux, mode 0700).
 2. Do the actions you want to document (clicks, typing).
 3. **Stop** — you land in the **editor**, nothing is written elsewhere yet.
@@ -93,7 +98,7 @@ Input and screen capture are abstracted behind backends, chosen at compile time
 | `.zip` (export) | `report.html`, `guide.md`, `steps.json`, the referenced images | Send to support / colleagues |
 | `.pdf` (export) | Title, introduction, numbered steps with notes and screenshots, a bookmark per step | Print, attach to a ticket |
 | `.docx` (export) | The same as the PDF, as an editable Word document | Edit in Word, LibreOffice or Google Docs |
-| `.pptx` (export) | One screenshot per slide; titles and instructions in the speaker notes | Present, train |
+| `.pptx` (export) | One screenshot per slide; titles and instructions in the speaker notes, which PowerPoint shows under the slide | Present, train |
 | `.md` + `name_files/` (export) | The guide in Markdown, images linked with relative paths | Paste into a wiki or docs repository |
 
 `ssr file.ssrproj` or `ssr recording.zip` opens a file at start. Imported
@@ -171,13 +176,17 @@ une copie Markdown et un **rapport HTML** autoportant et rejouable ; un **PDF** 
 un document **Word** ; une présentation **PowerPoint** ; ou du **Markdown** avec ses
 images, prêt pour un wiki.
 
-L'interface est disponible en **français et anglais** (détectée depuis la locale,
-basculable via le bouton `FR`/`EN`).
+L'interface est disponible en **français, anglais et espagnol** (choisie d'après
+la langue du système, modifiable en haut de la fenêtre).
 
 ### Fonctionnalités
 
-- **Capture au clic** : saisit l'état *au moment* du clic (comme un vrai PSR) —
-  un formulaire rempli est donc capturé *avant* son envoi.
+- **Capture au clic** : l'image est prise quand le bouton de la souris s'enfonce
+  (comme un vrai PSR), avant que l'application réagisse : un formulaire rempli
+  est capturé *avant* son envoi, un lien avant que la page change. À côté du
+  bouton d'enregistrement, on peut choisir plutôt le **relâchement**, pour la fin
+  d'un glisser-déposer, ou **les deux**, en deux étapes, et supprimer ensuite
+  celles dont on n'a pas besoin.
 - **Natif Wayland** : capture d'écran via `xdg-desktop-portal` + **PipeWire**
   (GNOME, KDE, wlroots…), avec un **dialogue de consentement** unique et un jeton
   réutilisable pour ne plus le redemander.
@@ -200,8 +209,9 @@ basculable via le bouton `FR`/`EN`).
 - **Projets** : enregistrer le guide en `.ssrproj`, le rouvrir plus tard et
   continuer ; l'export ZIP est une action distincte. Un travail non enregistré
   est signalé avant d'être remplacé, et récupéré après un plantage.
-- **Multi-OS par conception** : Windows, macOS, Linux (X11 et Wayland). La capture de
-  fenêtre macOS compile en CI mais n'a pas encore été essayée sur un vrai Mac : vos retours sont bienvenus.
+- **Multi-OS par conception** : Windows, macOS, Linux (X11 et Wayland). Sur macOS,
+  les clics ne demandent aucune autorisation ; les captures et le texte saisi ont
+  chacun la leur, et l'enregistrement dit laquelle manque.
 
 ### Backends de capture
 
@@ -211,7 +221,7 @@ compilation (`cfg`) et à l'exécution (Wayland ou non) :
 | Brique | Windows / macOS / Linux X11 | Linux Wayland |
 |---|---|---|
 | **Entrées** (clics / clavier) | [`device_query`](https://crates.io/crates/device_query) | **`evdev`** (`/dev/input`) |
-| **Capture écran** | [`xcap`](https://crates.io/crates/xcap) (fenêtre active) | **`xdg-desktop-portal` + PipeWire** (l'utilisateur choisit une fenêtre ou l'écran) |
+| **Capture écran** (la fenêtre cliquée) | Windows : copie de l'écran, ou Windows.Graphics.Capture pour une fenêtre recouverte. macOS : ScreenCaptureKit. X11 : [`xcap`](https://crates.io/crates/xcap) | **`xdg-desktop-portal` + PipeWire** (l'utilisateur choisit une fenêtre ou l'écran) |
 
 > **Pourquoi un chemin Wayland dédié ?** Wayland interdit la capture passive
 > globale des entrées par un client classique : on lit donc directement
@@ -222,8 +232,9 @@ compilation (`cfg`) et à l'exécution (Wayland ou non) :
 
 ### Déroulé
 
-1. **Démarrer** — les captures sont écrites dans un dossier de travail **privé**
-   (`~/.cache/ssr` sous Linux, mode 0700).
+1. **Démarrer** — choisir quand un clic prend sa capture (à l'appui, au
+   relâchement ou les deux), puis enregistrer. Les captures sont écrites dans un
+   dossier de travail **privé** (`~/.cache/ssr` sous Linux, mode 0700).
 2. Réaliser les actions à documenter (clics, saisies).
 3. **Arrêter** — vous arrivez dans l'**éditeur**, rien n'est encore écrit
    ailleurs. Renommez, ajoutez des consignes, réordonnez, supprimez, importez des
@@ -241,7 +252,7 @@ compilation (`cfg`) et à l'exécution (Wayland ou non) :
 | `.zip` (export) | `report.html`, `guide.md`, `steps.json`, les images référencées | Envoyer au support / à des collègues |
 | `.pdf` (export) | Titre, introduction, étapes numérotées avec consignes et captures, un signet par étape | Imprimer, joindre à un ticket |
 | `.docx` (export) | La même chose que le PDF, en document Word modifiable | Modifier dans Word, LibreOffice ou Google Docs |
-| `.pptx` (export) | Une capture par diapositive ; titres et consignes dans les notes de l'orateur | Présenter, former |
+| `.pptx` (export) | Une capture par diapositive ; titres et consignes dans les notes de l'orateur, que PowerPoint affiche sous la diapositive | Présenter, former |
 | `.md` + `nom_files/` (export) | Le guide en Markdown, images liées par chemins relatifs | Coller dans un wiki ou un dépôt de documentation |
 
 `ssr fichier.ssrproj` ou `ssr enregistrement.zip` ouvre un fichier au démarrage.

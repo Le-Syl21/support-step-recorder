@@ -94,6 +94,25 @@ def downloads(lang):
     return f'<div class="table"><table class="dl"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
 
 
+def app_figure(name, lang):
+    """The application itself: "editor" (a recording of this site) or "start"."""
+    img = ("../" if lang == "fr" else "") + "img/"
+    alt, caption = {
+        ("editor", "en"): ("The editor of Support Step Recorder: the steps on the left, the screenshot with a red ring "
+                           "where the user clicked, the title and the instructions on the right",
+                           "After a recording: the steps, their screenshots, and where to write the instructions."),
+        ("editor", "fr"): ("L'éditeur de Support Step Recorder : les étapes à gauche, la capture avec un cercle rouge à "
+                           "l'endroit du clic, le titre et les consignes à droite",
+                           "Après un enregistrement : les étapes, leurs captures, et où rédiger les consignes."),
+        ("start", "en"): ("The start screen of Support Step Recorder: Start recording, and next to it On press, On "
+                          "release, Both", "The start screen, on macOS."),
+        ("start", "fr"): ("L'écran d'accueil de Support Step Recorder : Démarrer l'enregistrement, et à côté À l'appui, Au "
+                          "relâchement, Les deux", "L'écran d'accueil, sous macOS."),
+    }[name, lang]
+    return (f'<figure class="shot app"><img src="{img}{name}-{lang}.webp" width="1600" height="1074" loading="lazy" '
+            f'alt="{alt}"><figcaption>{caption}</figcaption></figure>')
+
+
 def report_figure(lang):
     img = ("../" if lang == "fr" else "") + "img/"
     if lang == "en":
@@ -129,6 +148,8 @@ that you can send to support or keep as a step-by-step how-to.</p>
 <a class="btn ghost" href="{p('guide')}">How to use it</a>
 <a class="btn ghost" href="{REPO}">Source code</a></div>
 
+{app_figure('editor', lang)}
+
 <h2>Why a new steps recorder</h2>
 <p>Microsoft has deprecated Steps Recorder (<code>psr.exe</code>) and plans to remove it from a future version of
 Windows. It only ever existed on Windows. <code>ssr</code> keeps the same idea, a screenshot at each click and a
@@ -136,8 +157,8 @@ readable list of steps in one file, and runs on Windows, macOS and Linux, under 
 
 <h2>What it does</h2>
 <ul>
-<li><strong>Capture on click</strong>: the screenshot shows the state <em>at</em> the click, like the real PSR, so a
-filled form is captured before it is sent.</li>
+<li><strong>Capture on click</strong>: the screenshot is taken as the mouse button goes down, like the real PSR, so a
+filled form is captured before it is sent. For a drag and drop, choose the release, or both.</li>
 <li><strong>Typed text</strong>: what you type between two clicks becomes a step of its own, placed before the click.</li>
 <li><strong>Window details</strong>: the title and application of the window, and on Windows, macOS and X11 a red
 ring where you clicked.</li>
@@ -146,7 +167,7 @@ wlroots…), with a consent dialog asked once and then remembered. <a href="{p('
 <li><strong>Small files</strong>: WebP screenshots, and window captures trimmed to their content, without black borders.</li>
 <li><strong>Never blocks</strong>: image encoding and disk writes run in a background thread, so clicking stays instant.</li>
 <li><strong>Replayable HTML report</strong>: step-by-step replay mode, click a screenshot to zoom it, keyboard navigation.</li>
-<li><strong>English and French</strong> interface, picked from your locale and switchable with the <code>FR</code>/<code>EN</code> button.</li>
+<li><strong>English, French and Spanish</strong> interface, picked from your locale and changed at the top of the window.</li>
 </ul>
 
 <h2>The report</h2>
@@ -183,6 +204,8 @@ pas à pas.</p>
 <a class="btn ghost" href="{p('guide')}">Mode d'emploi</a>
 <a class="btn ghost" href="{REPO}">Code source</a></div>
 
+{app_figure('editor', lang)}
+
 <h2>Pourquoi un nouvel enregistreur d'actions</h2>
 <p>Microsoft a déprécié l'Enregistreur d'actions utilisateur (<code>psr.exe</code>) et prévoit de le retirer d'une
 future version de Windows. Il n'a de toute façon jamais existé que sous Windows. <code>ssr</code> reprend le même
@@ -191,8 +214,8 @@ macOS et Linux, aussi bien sous X11 que sous Wayland.</p>
 
 <h2>Ce qu'il fait</h2>
 <ul>
-<li><strong>Capture au clic</strong> : la capture montre l'état <em>au moment</em> du clic, comme le vrai PSR ; un
-formulaire rempli est donc capturé avant son envoi.</li>
+<li><strong>Capture au clic</strong> : la capture est prise quand le bouton de la souris s'enfonce, comme le vrai PSR ; un
+formulaire rempli est donc capturé avant son envoi. Pour un glisser-déposer, choisissez le relâchement, ou les deux.</li>
 <li><strong>Texte saisi</strong> : ce que vous tapez entre deux clics devient une étape à part, placée avant le clic.</li>
 <li><strong>Infos sur la fenêtre</strong> : titre et application de la fenêtre, et sous Windows, macOS et X11 un
 cercle rouge à l'endroit du clic.</li>
@@ -201,7 +224,7 @@ wlroots…), avec une demande d'autorisation posée une fois puis mémorisée. <
 <li><strong>Fichiers légers</strong> : captures en WebP, et captures de fenêtre recadrées sur leur contenu, sans bandes noires.</li>
 <li><strong>Ne bloque jamais</strong> : l'encodage des images et l'écriture sur le disque se font dans un thread à part, le clic reste instantané.</li>
 <li><strong>Rapport HTML rejouable</strong> : mode relecture pas à pas, zoom au clic sur une capture, navigation au clavier.</li>
-<li>Interface en <strong>français et en anglais</strong>, choisie d'après la langue du système et modifiable avec le bouton <code>FR</code>/<code>EN</code>.</li>
+<li>Interface en <strong>français, en anglais et en espagnol</strong>, choisie d'après la langue du système et modifiable en haut de la fenêtre.</li>
 </ul>
 
 <h2>Le rapport</h2>
@@ -253,9 +276,14 @@ point to the latest release.</p>
 ./ssr</code></pre></li>
 </ol>
 <p>Both binaries are signed with an Apple Developer ID and notarized by Apple.</p>
-<div class="note">The macOS window capture (ScreenCaptureKit) was written without a Mac to test on: it builds in the
-release workflow, but its behaviour on a real Mac still has to be confirmed. Feedback is welcome on
-<a href="{DISCORD}">Discord</a> or in <a href="{REPO}/issues">GitHub issues</a>.</div>
+<p>At the first recording, macOS asks for two permissions, in <strong>System Settings &gt; Privacy &amp;
+Security</strong>. Turn on <strong>ssr</strong> there (or <strong>Terminal</strong>, if you started it from there), then
+start it again:</p>
+<ul>
+<li><strong>Screen &amp; System Audio Recording</strong>, for the screenshots;</li>
+<li><strong>Input Monitoring</strong>, for the text you type. Without it, your clicks are still recorded.</li>
+</ul>
+<div class="note">Versions up to 0.7.0 did not start on macOS. Use 0.8.0 or later.</div>
 
 <h2 id="linux">Linux</h2>
 <ol>
@@ -313,9 +341,15 @@ liens pointent toujours vers la dernière version.</p>
 ./ssr</code></pre></li>
 </ol>
 <p>Les deux binaires sont signés avec un Developer ID Apple et notarisés par Apple.</p>
-<div class="note">La capture de fenêtre sous macOS (ScreenCaptureKit) a été écrite sans Mac pour la tester : elle
-compile dans le processus de publication, mais son fonctionnement sur un vrai Mac reste à confirmer. Vos retours sont
-les bienvenus sur <a href="{DISCORD}">Discord</a> ou dans les <a href="{REPO}/issues">tickets GitHub</a>.</div>
+<p>Au premier enregistrement, macOS demande deux autorisations, dans <strong>Réglages Système &gt; Confidentialité et
+sécurité</strong>. Activez-y <strong>ssr</strong> (ou <strong>Terminal</strong>, s'il l'a lancé), puis relancez-le :</p>
+<ul>
+<li><strong>Enregistrement de l'écran et des sons du système</strong>, pour les captures ;</li>
+<li><strong>Surveillance de l'entrée</strong>, pour le texte que vous tapez. Sans elle, vos clics sont quand même
+enregistrés.</li>
+</ul>
+<div class="note">Jusqu'à la version 0.7.0, l'application ne démarrait pas sous macOS. Prenez la 0.8.0 ou une plus
+récente.</div>
 
 <h2 id="linux">Linux</h2>
 <ol>
@@ -356,22 +390,32 @@ cargo run --release --bin ssr</code></pre>
                     "report: replay mode, zoom, steps.json. The psr.exe workflow, on Windows, macOS and Linux.",
                     f"""
 <h1>How to record your steps</h1>
-<p class="lead">Start, do what you want to show, stop and save. This page goes through a recording and what ends up
-in the <code>.zip</code>.</p>
+<p class="lead">Start, do what you want to show, stop, tidy up the steps and export. This page goes through a recording
+and what ends up in the <code>.zip</code>.</p>
 
 <h2>1. Start</h2>
-<p>Open <code>ssr</code> and click <strong>Start</strong>. The status bar at the bottom shows
-<em>Recording</em>, followed by the input backend in use.</p>
+<p>Open <code>ssr</code> and click <strong>Start recording</strong>. A red band shows that it records, for how long,
+and how many steps it has.</p>
+{app_figure('start', lang)}
+<p id="moment">Next to the button, choose <strong>when a click takes its screenshot</strong> (from version 0.8.0 on):</p>
+<div class="table"><table><thead><tr><th>Choice</th><th>What the picture shows</th><th>When to use it</th></tr></thead><tbody>
+<tr><td><strong>On press</strong></td><td>What you click, with its tooltip, before the application reacts.</td><td>Most guides, above
+all when a click changes the page: a website, Power BI…</td></tr>
+<tr><td><strong>On release</strong></td><td>Where a drag and drop ends, what you just selected. After a simple click, the
+application may already show its next page.</td><td>Drag and drop, selections.</td></tr>
+<tr><td><strong>Both</strong></td><td>Two steps for each click: the press, then the release.</td><td>When you are not sure: delete
+the steps you do not need in the editor.</td></tr>
+</tbody></table></div>
 <ul>
-<li>Screenshots first go to a temporary folder (<code>support-step-recorder</code> inside the system's temporary
-directory). They are deleted when you start the next recording, so save the session if you want to keep it.</li>
+<li>Screenshots stay on your computer, in a private folder, until you save the project or export the guide. After a
+crash, <code>ssr</code> offers to recover them.</li>
 <li>On a Wayland session, your desktop now asks which window or screen to share: see
 <a href="{p('linux-wayland')}#portal">the consent dialog</a>.</li>
 </ul>
 
 <h2>2. Do the actions to document</h2>
 <ul>
-<li><strong>Each click</strong>, when the mouse button is released, takes a screenshot of the active window. On
+<li><strong>Each click</strong> takes a screenshot of the window you click, with the menu it shows, if any. On
 Windows, macOS and X11, a red ring marks the spot you clicked, and clicks on <code>ssr</code>'s own window are not
 recorded.</li>
 <li><strong>Typed text</strong> is collected until the next click, then saved as a separate step just before that
@@ -383,16 +427,17 @@ screenshot, date, time since the start, action and window.</li>
 <div class="note">Everything typed between two clicks goes into the report, passwords included. Stop the recording, or
 leave secrets out, before typing anything private.</div>
 
-<h2>3. Stop and save</h2>
+<h2>3. Stop, edit and export</h2>
 <ol>
-<li>Click <strong>Stop</strong>. A <strong>Save as</strong> dialog opens, with a name such as
-<code>session-20260914-153000.zip</code>.</li>
-<li>Pick a folder: the report is generated and the status bar shows where it was exported.</li>
-<li>If you cancel, <code>ssr</code> warns that the session will not be saved and offers <strong>Choose a folder</strong>
-or <strong>Discard session</strong>.</li>
+<li>Click <strong>Stop</strong>: the guide opens in the editor. Rename the steps, write instructions, change their order,
+delete the ones you do not need.</li>
+<li><strong>Save project</strong> (<strong>Ctrl+S</strong>) keeps the guide in a <code>.ssrproj</code> file, to go on
+later.</li>
+<li><strong>Export guide…</strong> writes the file to send: a <code>.zip</code> with an HTML report, or one of the
+<a href="#formats">other formats</a>.</li>
 </ol>
-<p>The <strong>FR</strong>/<strong>EN</strong> button switches the interface language; the report is written in the
-language selected when you save. The round button next to it cycles the theme: light, dark, system.</p>
+<p>At the top of the window, choose the language (English, French or Spanish), the theme (light, dark, or the system's)
+and the size of the text. The report is written in the language selected when you export.</p>
 
 <h2 id="zip">What the ZIP contains</h2>
 <div class="table"><table><thead><tr><th>File</th><th>Content</th></tr></thead><tbody>
@@ -412,7 +457,7 @@ screenshot, and a bookmark per step. Ready to print or attach to a ticket.</li>
 <li><strong>Word</strong> (from version 0.7.0 on): the same content as a <code>.docx</code> document to edit, in Word,
 LibreOffice or Google Docs. The steps are headings, listed in the navigation pane.</li>
 <li><strong>PowerPoint</strong> (from version 0.7.0 on): a <code>.pptx</code> presentation with one screenshot per slide.
-The titles and the instructions are in the speaker notes.</li>
+The titles and the instructions are in the speaker notes, which PowerPoint shows under the slide.</li>
 <li><strong>Markdown</strong>: a <code>.md</code> file and a <code>name_files</code> folder next to it holding the
 screenshots, linked with relative paths. Copy both into a wiki or a documentation repository.</li>
 </ul>
@@ -454,7 +499,8 @@ start, the application, its process ID and the window size. Typed-text steps are
 <h2>The steps.json format</h2>
 <p>An array of steps. Each has an <code>index</code>, a <code>timestamp_ms</code> (milliseconds since the Unix epoch),
 an <code>elapsed_ms</code> since the start, an <code>action</code> (<code>"type": "click"</code> with
-<code>button</code> and, when known, <code>x</code>, <code>y</code>, <code>rel_x</code>, <code>rel_y</code>; or
+<code>button</code>, when known <code>x</code>, <code>y</code>, <code>rel_x</code>, <code>rel_y</code>, and
+<code>phase</code>, <code>press</code> or <code>release</code>, when both are recorded; or
 <code>"type": "text"</code> with <code>content</code>), the <code>window</code> when known, the
 <code>screenshot</code> file name for clicks, and the <code>description</code>. A typed-text step from the demo
 session above:</p>
@@ -465,23 +511,33 @@ session above:</p>
                 "rapport HTML : mode relecture, zoom, steps.json. Le principe de psr.exe, sous Windows, macOS et Linux.",
                 f"""
 <h1>Enregistrer vos étapes</h1>
-<p class="lead">Démarrer, faire ce que vous voulez montrer, arrêter et enregistrer. Cette page détaille un
-enregistrement et ce que contient le <code>.zip</code> obtenu.</p>
+<p class="lead">Démarrer, faire ce que vous voulez montrer, arrêter, mettre les étapes au propre et exporter. Cette page
+détaille un enregistrement et ce que contient le <code>.zip</code> obtenu.</p>
 
 <h2>1. Démarrer</h2>
-<p>Ouvrez <code>ssr</code> et cliquez sur <strong>Démarrer</strong>. La barre d'état, en bas, affiche
-<em>Enregistrement</em> suivi du mode de capture des entrées utilisé.</p>
+<p>Ouvrez <code>ssr</code> et cliquez sur <strong>Démarrer l'enregistrement</strong>. Une bande rouge indique que
+l'enregistrement tourne, depuis combien de temps, et le nombre d'étapes.</p>
+{app_figure('start', lang)}
+<p id="moment">À côté du bouton, choisissez <strong>quand un clic prend sa capture</strong> (à partir de la version
+0.8.0) :</p>
+<div class="table"><table><thead><tr><th>Choix</th><th>Ce que montre l'image</th><th>Quand s'en servir</th></tr></thead><tbody>
+<tr><td><strong>À l'appui</strong></td><td>Ce que vous cliquez, avec son infobulle, avant que l'application réagisse.</td><td>La
+plupart des guides, surtout quand un clic change de page : site web, Power BI…</td></tr>
+<tr><td><strong>Au relâchement</strong></td><td>Où finit un glisser-déposer, ce que vous venez de sélectionner. Après un simple
+clic, l'application affiche peut-être déjà la page suivante.</td><td>Glisser-déposer, sélections.</td></tr>
+<tr><td><strong>Les deux</strong></td><td>Deux étapes par clic : l'appui, puis le relâchement.</td><td>Dans le doute : supprimez
+ensuite dans l'éditeur les étapes inutiles.</td></tr>
+</tbody></table></div>
 <ul>
-<li>Les captures vont d'abord dans un dossier temporaire (<code>support-step-recorder</code>, dans le dossier
-temporaire du système). Elles sont effacées au démarrage de l'enregistrement suivant : enregistrez la session si vous
-voulez la garder.</li>
+<li>Les captures restent sur votre ordinateur, dans un dossier privé, jusqu'à ce que vous enregistriez le projet ou
+exportiez le guide. Après un plantage, <code>ssr</code> propose de les récupérer.</li>
 <li>Sur une session Wayland, le bureau demande à ce moment quelle fenêtre ou quel écran partager : voir
 <a href="{p('linux-wayland')}#portal">la demande d'autorisation</a>.</li>
 </ul>
 
 <h2>2. Faire les actions à documenter</h2>
 <ul>
-<li><strong>Chaque clic</strong>, au relâchement du bouton, déclenche une capture de la fenêtre active. Sous Windows,
+<li><strong>Chaque clic</strong> déclenche une capture de la fenêtre cliquée, avec le menu qu'elle affiche. Sous Windows,
 macOS et X11, un cercle rouge marque l'endroit cliqué, et les clics dans la fenêtre de <code>ssr</code> ne sont pas
 enregistrés.</li>
 <li><strong>Le texte saisi</strong> est mis de côté jusqu'au clic suivant, puis enregistré comme une étape à part,
@@ -493,17 +549,17 @@ haut et bas, pour voir sa capture, sa date, le temps écoulé depuis le début, 
 <div class="note">Tout ce qui est tapé entre deux clics part dans le rapport, mots de passe compris. Arrêtez
 l'enregistrement, ou ne tapez rien de confidentiel, avant de saisir une information privée.</div>
 
-<h2>3. Arrêter et enregistrer</h2>
+<h2>3. Arrêter, modifier et exporter</h2>
 <ol>
-<li>Cliquez sur <strong>Arrêter</strong>. Une fenêtre <strong>Enregistrer sous</strong> s'ouvre, avec un nom du type
-<code>session-20260914-153000.zip</code>.</li>
-<li>Choisissez un dossier : le rapport est généré et la barre d'état indique où il a été exporté.</li>
-<li>Si vous annulez, <code>ssr</code> prévient que la session ne sera pas sauvegardée et propose <strong>Choisir un
-dossier</strong> ou <strong>Abandonner la session</strong>.</li>
+<li>Cliquez sur <strong>Arrêter</strong> : le guide s'ouvre dans l'éditeur. Renommez les étapes, rédigez des consignes,
+changez leur ordre, supprimez celles qui ne servent pas.</li>
+<li><strong>Enregistrer le projet</strong> (<strong>Ctrl+S</strong>) garde le guide dans un fichier
+<code>.ssrproj</code>, pour continuer plus tard.</li>
+<li><strong>Exporter le guide…</strong> écrit le fichier à envoyer : un <code>.zip</code> avec un rapport HTML, ou l'un
+des <a href="#formats">autres formats</a>.</li>
 </ol>
-<p>Le bouton <strong>FR</strong>/<strong>EN</strong> change la langue de l'interface ; le rapport est écrit dans la
-langue choisie au moment de l'enregistrement. Le bouton rond d'à côté fait passer le thème de clair à sombre, puis à
-celui du système.</p>
+<p>En haut de la fenêtre, choisissez la langue (français, anglais ou espagnol), le thème (clair, sombre, ou celui du
+système) et la taille du texte. Le rapport est écrit dans la langue choisie au moment de l'export.</p>
 
 <h2 id="zip">Le contenu du ZIP</h2>
 <div class="table"><table><thead><tr><th>Fichier</th><th>Contenu</th></tr></thead><tbody>
@@ -523,7 +579,8 @@ et sa capture, et un signet par étape. Prêt à imprimer ou à joindre à un ti
 <li><strong>Word</strong> (à partir de la version 0.7.0) : le même contenu dans un document <code>.docx</code> à
 modifier, avec Word, LibreOffice ou Google Docs. Les étapes sont des titres, listés dans le volet de navigation.</li>
 <li><strong>PowerPoint</strong> (à partir de la version 0.7.0) : une présentation <code>.pptx</code> avec une capture par
-diapositive. Les titres et les consignes sont dans les notes de l'orateur.</li>
+diapositive. Les titres et les consignes sont dans les notes de l'orateur, que PowerPoint affiche sous la
+diapositive.</li>
 <li><strong>Markdown</strong> : un fichier <code>.md</code> et, à côté, un dossier <code>nom_files</code> qui contient
 les captures, liées par des chemins relatifs. Copiez les deux dans un wiki ou un dépôt de documentation.</li>
 </ul>
@@ -567,8 +624,8 @@ saisie sont repérées par une barre jaune.</li>
 <h2>Le format de steps.json</h2>
 <p>Un tableau d'étapes. Chacune a un <code>index</code>, un <code>timestamp_ms</code> (millisecondes depuis l'epoch
 Unix), un <code>elapsed_ms</code> depuis le début, une <code>action</code> (<code>"type": "click"</code> avec
-<code>button</code> et, quand elles sont connues, <code>x</code>, <code>y</code>, <code>rel_x</code>,
-<code>rel_y</code> ; ou <code>"type": "text"</code> avec <code>content</code>), la fenêtre (<code>window</code>)
+<code>button</code>, quand elles sont connues <code>x</code>, <code>y</code>, <code>rel_x</code>,
+<code>rel_y</code>, et <code>phase</code>, <code>press</code> ou <code>release</code>, quand les deux sont enregistrés ; ou <code>"type": "text"</code> avec <code>content</code>), la fenêtre (<code>window</code>)
 quand elle est connue, le nom du fichier de capture (<code>screenshot</code>) pour les clics, et la
 <code>description</code>. Une étape de saisie de la session de démonstration (enregistrée en anglais) :</p>
 <pre><code>{steps_json}</code></pre>
@@ -762,7 +819,8 @@ def faq_items(lang):
              "instructions, reorder or delete them, combine several recordings, then save the project "
              "(<code>.ssrproj</code>) and export it.</p>"),
             ("Does it record video?",
-             "<p>No. It takes one screenshot per click, saved as a WebP image.</p>"),
+             "<p>No. It takes one screenshot per click, or two if you ask for the press and the release, saved as "
+             "WebP images.</p>"),
             ("Where are screenshots kept during a recording?",
              "<p>In a <code>support-step-recorder</code> folder inside the system's temporary directory, until you "
              "save. That folder is emptied when the next recording starts.</p>"),
@@ -806,7 +864,8 @@ def faq_items(lang):
          "étapes, ajoutez des consignes, réordonnez-les ou supprimez-les, combinez plusieurs enregistrements, puis "
          "enregistrez le projet (<code>.ssrproj</code>) et exportez-le.</p>"),
         ("Enregistre-t-il une vidéo ?",
-         "<p>Non. Il prend une capture par clic, enregistrée en image WebP.</p>"),
+         "<p>Non. Il prend une capture par clic, ou deux si vous demandez l'appui et le relâchement, enregistrées "
+         "en images WebP.</p>"),
         ("Où sont gardées les captures pendant l'enregistrement ?",
          "<p>Dans un dossier <code>support-step-recorder</code> du dossier temporaire du système, jusqu'à ce que vous "
          "enregistriez. Ce dossier est vidé au démarrage de l'enregistrement suivant.</p>"),

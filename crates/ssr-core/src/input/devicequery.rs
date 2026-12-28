@@ -137,9 +137,9 @@ fn key_changes(before: &[Keycode], now: &[Keycode]) -> Vec<InputEvent> {
 fn from_dq_button(number: usize) -> Button {
     match number {
         1 => Button::Left,
-        // `device_query` numbers them left, right, middle on macOS only.
-        2 if cfg!(target_os = "macos") => Button::Right,
-        3 if cfg!(target_os = "macos") => Button::Middle,
+        // Left, middle, right is the order of X11 only.
+        2 if !cfg!(target_os = "linux") => Button::Right,
+        3 if !cfg!(target_os = "linux") => Button::Middle,
         2 => Button::Middle,
         3 => Button::Right,
         other => Button::Other(other as u16),

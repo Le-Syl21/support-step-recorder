@@ -35,22 +35,32 @@
 </div></header>
 <main><div class="wrap">
 <h1>How to record your steps</h1>
-<p class="lead">Start, do what you want to show, stop and save. This page goes through a recording and what ends up
-in the <code>.zip</code>.</p>
+<p class="lead">Start, do what you want to show, stop, tidy up the steps and export. This page goes through a recording
+and what ends up in the <code>.zip</code>.</p>
 
 <h2>1. Start</h2>
-<p>Open <code>ssr</code> and click <strong>Start</strong>. The status bar at the bottom shows
-<em>Recording</em>, followed by the input backend in use.</p>
+<p>Open <code>ssr</code> and click <strong>Start recording</strong>. A red band shows that it records, for how long,
+and how many steps it has.</p>
+<figure class="shot app"><img src="img/start-en.webp" width="1600" height="1074" loading="lazy" alt="The start screen of Support Step Recorder: Start recording, and next to it On press, On release, Both"><figcaption>The start screen, on macOS.</figcaption></figure>
+<p id="moment">Next to the button, choose <strong>when a click takes its screenshot</strong> (from version 0.8.0 on):</p>
+<div class="table"><table><thead><tr><th>Choice</th><th>What the picture shows</th><th>When to use it</th></tr></thead><tbody>
+<tr><td><strong>On press</strong></td><td>What you click, with its tooltip, before the application reacts.</td><td>Most guides, above
+all when a click changes the page: a website, Power BI…</td></tr>
+<tr><td><strong>On release</strong></td><td>Where a drag and drop ends, what you just selected. After a simple click, the
+application may already show its next page.</td><td>Drag and drop, selections.</td></tr>
+<tr><td><strong>Both</strong></td><td>Two steps for each click: the press, then the release.</td><td>When you are not sure: delete
+the steps you do not need in the editor.</td></tr>
+</tbody></table></div>
 <ul>
-<li>Screenshots first go to a temporary folder (<code>support-step-recorder</code> inside the system's temporary
-directory). They are deleted when you start the next recording, so save the session if you want to keep it.</li>
+<li>Screenshots stay on your computer, in a private folder, until you save the project or export the guide. After a
+crash, <code>ssr</code> offers to recover them.</li>
 <li>On a Wayland session, your desktop now asks which window or screen to share: see
 <a href="linux-wayland.html#portal">the consent dialog</a>.</li>
 </ul>
 
 <h2>2. Do the actions to document</h2>
 <ul>
-<li><strong>Each click</strong>, when the mouse button is released, takes a screenshot of the active window. On
+<li><strong>Each click</strong> takes a screenshot of the window you click, with the menu it shows, if any. On
 Windows, macOS and X11, a red ring marks the spot you clicked, and clicks on <code>ssr</code>'s own window are not
 recorded.</li>
 <li><strong>Typed text</strong> is collected until the next click, then saved as a separate step just before that
@@ -62,16 +72,17 @@ screenshot, date, time since the start, action and window.</li>
 <div class="note">Everything typed between two clicks goes into the report, passwords included. Stop the recording, or
 leave secrets out, before typing anything private.</div>
 
-<h2>3. Stop and save</h2>
+<h2>3. Stop, edit and export</h2>
 <ol>
-<li>Click <strong>Stop</strong>. A <strong>Save as</strong> dialog opens, with a name such as
-<code>session-20260914-153000.zip</code>.</li>
-<li>Pick a folder: the report is generated and the status bar shows where it was exported.</li>
-<li>If you cancel, <code>ssr</code> warns that the session will not be saved and offers <strong>Choose a folder</strong>
-or <strong>Discard session</strong>.</li>
+<li>Click <strong>Stop</strong>: the guide opens in the editor. Rename the steps, write instructions, change their order,
+delete the ones you do not need.</li>
+<li><strong>Save project</strong> (<strong>Ctrl+S</strong>) keeps the guide in a <code>.ssrproj</code> file, to go on
+later.</li>
+<li><strong>Export guide…</strong> writes the file to send: a <code>.zip</code> with an HTML report, or one of the
+<a href="#formats">other formats</a>.</li>
 </ol>
-<p>The <strong>FR</strong>/<strong>EN</strong> button switches the interface language; the report is written in the
-language selected when you save. The round button next to it cycles the theme: light, dark, system.</p>
+<p>At the top of the window, choose the language (English, French or Spanish), the theme (light, dark, or the system's)
+and the size of the text. The report is written in the language selected when you export.</p>
 
 <h2 id="zip">What the ZIP contains</h2>
 <div class="table"><table><thead><tr><th>File</th><th>Content</th></tr></thead><tbody>
@@ -91,7 +102,7 @@ screenshot, and a bookmark per step. Ready to print or attach to a ticket.</li>
 <li><strong>Word</strong> (from version 0.7.0 on): the same content as a <code>.docx</code> document to edit, in Word,
 LibreOffice or Google Docs. The steps are headings, listed in the navigation pane.</li>
 <li><strong>PowerPoint</strong> (from version 0.7.0 on): a <code>.pptx</code> presentation with one screenshot per slide.
-The titles and the instructions are in the speaker notes.</li>
+The titles and the instructions are in the speaker notes, which PowerPoint shows under the slide.</li>
 <li><strong>Markdown</strong>: a <code>.md</code> file and a <code>name_files</code> folder next to it holding the
 screenshots, linked with relative paths. Copy both into a wiki or a documentation repository.</li>
 </ul>
@@ -133,7 +144,8 @@ start, the application, its process ID and the window size. Typed-text steps are
 <h2>The steps.json format</h2>
 <p>An array of steps. Each has an <code>index</code>, a <code>timestamp_ms</code> (milliseconds since the Unix epoch),
 an <code>elapsed_ms</code> since the start, an <code>action</code> (<code>"type": "click"</code> with
-<code>button</code> and, when known, <code>x</code>, <code>y</code>, <code>rel_x</code>, <code>rel_y</code>; or
+<code>button</code>, when known <code>x</code>, <code>y</code>, <code>rel_x</code>, <code>rel_y</code>, and
+<code>phase</code>, <code>press</code> or <code>release</code>, when both are recorded; or
 <code>"type": "text"</code> with <code>content</code>), the <code>window</code> when known, the
 <code>screenshot</code> file name for clicks, and the <code>description</code>. A typed-text step from the demo
 session above:</p>

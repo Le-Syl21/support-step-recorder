@@ -17,6 +17,12 @@ fn main() {
     let pos = x.parse().ok().zip(y.parse().ok());
     // (opens the link to the macOS display server, as a GUI does)
     let _ = xcap::Monitor::all();
+    // Pixels of the screen, whatever its scale, as a GUI has them.
+    #[cfg(target_os = "windows")]
+    // SAFETY: a call without arguments, before any window.
+    unsafe {
+        windows_sys::Win32::UI::WindowsAndMessaging::SetProcessDPIAware();
+    }
     let screen = Screen::new();
     for _ in 0..times.first().and_then(|n| n.parse().ok()).unwrap_or(1) {
         let start = Instant::now();

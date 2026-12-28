@@ -56,9 +56,15 @@ liens pointent toujours vers la dernière version.</p>
 ./ssr</code></pre></li>
 </ol>
 <p>Les deux binaires sont signés avec un Developer ID Apple et notarisés par Apple.</p>
-<div class="note">La capture de fenêtre sous macOS (ScreenCaptureKit) a été écrite sans Mac pour la tester : elle
-compile dans le processus de publication, mais son fonctionnement sur un vrai Mac reste à confirmer. Vos retours sont
-les bienvenus sur <a href="https://discord.gg/T37DYHmt2j">Discord</a> ou dans les <a href="https://github.com/Le-Syl21/support-step-recorder/issues">tickets GitHub</a>.</div>
+<p>Au premier enregistrement, macOS demande deux autorisations, dans <strong>Réglages Système &gt; Confidentialité et
+sécurité</strong>. Activez-y <strong>ssr</strong> (ou <strong>Terminal</strong>, s'il l'a lancé), puis relancez-le :</p>
+<ul>
+<li><strong>Enregistrement de l'écran et des sons du système</strong>, pour les captures ;</li>
+<li><strong>Surveillance de l'entrée</strong>, pour le texte que vous tapez. Sans elle, vos clics sont quand même
+enregistrés.</li>
+</ul>
+<div class="note">Jusqu'à la version 0.7.0, l'application ne démarrait pas sous macOS. Prenez la 0.8.0 ou une plus
+récente.</div>
 
 <h2 id="linux">Linux</h2>
 <ol>

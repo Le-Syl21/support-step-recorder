@@ -35,23 +35,33 @@
 </div></header>
 <main><div class="wrap">
 <h1>Enregistrer vos étapes</h1>
-<p class="lead">Démarrer, faire ce que vous voulez montrer, arrêter et enregistrer. Cette page détaille un
-enregistrement et ce que contient le <code>.zip</code> obtenu.</p>
+<p class="lead">Démarrer, faire ce que vous voulez montrer, arrêter, mettre les étapes au propre et exporter. Cette page
+détaille un enregistrement et ce que contient le <code>.zip</code> obtenu.</p>
 
 <h2>1. Démarrer</h2>
-<p>Ouvrez <code>ssr</code> et cliquez sur <strong>Démarrer</strong>. La barre d'état, en bas, affiche
-<em>Enregistrement</em> suivi du mode de capture des entrées utilisé.</p>
+<p>Ouvrez <code>ssr</code> et cliquez sur <strong>Démarrer l'enregistrement</strong>. Une bande rouge indique que
+l'enregistrement tourne, depuis combien de temps, et le nombre d'étapes.</p>
+<figure class="shot app"><img src="../img/start-fr.webp" width="1600" height="1074" loading="lazy" alt="L'écran d'accueil de Support Step Recorder : Démarrer l'enregistrement, et à côté À l'appui, Au relâchement, Les deux"><figcaption>L'écran d'accueil, sous macOS.</figcaption></figure>
+<p id="moment">À côté du bouton, choisissez <strong>quand un clic prend sa capture</strong> (à partir de la version
+0.8.0) :</p>
+<div class="table"><table><thead><tr><th>Choix</th><th>Ce que montre l'image</th><th>Quand s'en servir</th></tr></thead><tbody>
+<tr><td><strong>À l'appui</strong></td><td>Ce que vous cliquez, avec son infobulle, avant que l'application réagisse.</td><td>La
+plupart des guides, surtout quand un clic change de page : site web, Power BI…</td></tr>
+<tr><td><strong>Au relâchement</strong></td><td>Où finit un glisser-déposer, ce que vous venez de sélectionner. Après un simple
+clic, l'application affiche peut-être déjà la page suivante.</td><td>Glisser-déposer, sélections.</td></tr>
+<tr><td><strong>Les deux</strong></td><td>Deux étapes par clic : l'appui, puis le relâchement.</td><td>Dans le doute : supprimez
+ensuite dans l'éditeur les étapes inutiles.</td></tr>
+</tbody></table></div>
 <ul>
-<li>Les captures vont d'abord dans un dossier temporaire (<code>support-step-recorder</code>, dans le dossier
-temporaire du système). Elles sont effacées au démarrage de l'enregistrement suivant : enregistrez la session si vous
-voulez la garder.</li>
+<li>Les captures restent sur votre ordinateur, dans un dossier privé, jusqu'à ce que vous enregistriez le projet ou
+exportiez le guide. Après un plantage, <code>ssr</code> propose de les récupérer.</li>
 <li>Sur une session Wayland, le bureau demande à ce moment quelle fenêtre ou quel écran partager : voir
 <a href="../fr/linux-wayland.html#portal">la demande d'autorisation</a>.</li>
 </ul>
 
 <h2>2. Faire les actions à documenter</h2>
 <ul>
-<li><strong>Chaque clic</strong>, au relâchement du bouton, déclenche une capture de la fenêtre active. Sous Windows,
+<li><strong>Chaque clic</strong> déclenche une capture de la fenêtre cliquée, avec le menu qu'elle affiche. Sous Windows,
 macOS et X11, un cercle rouge marque l'endroit cliqué, et les clics dans la fenêtre de <code>ssr</code> ne sont pas
 enregistrés.</li>
 <li><strong>Le texte saisi</strong> est mis de côté jusqu'au clic suivant, puis enregistré comme une étape à part,
@@ -63,17 +73,17 @@ haut et bas, pour voir sa capture, sa date, le temps écoulé depuis le début, 
 <div class="note">Tout ce qui est tapé entre deux clics part dans le rapport, mots de passe compris. Arrêtez
 l'enregistrement, ou ne tapez rien de confidentiel, avant de saisir une information privée.</div>
 
-<h2>3. Arrêter et enregistrer</h2>
+<h2>3. Arrêter, modifier et exporter</h2>
 <ol>
-<li>Cliquez sur <strong>Arrêter</strong>. Une fenêtre <strong>Enregistrer sous</strong> s'ouvre, avec un nom du type
-<code>session-20260914-153000.zip</code>.</li>
-<li>Choisissez un dossier : le rapport est généré et la barre d'état indique où il a été exporté.</li>
-<li>Si vous annulez, <code>ssr</code> prévient que la session ne sera pas sauvegardée et propose <strong>Choisir un
-dossier</strong> ou <strong>Abandonner la session</strong>.</li>
+<li>Cliquez sur <strong>Arrêter</strong> : le guide s'ouvre dans l'éditeur. Renommez les étapes, rédigez des consignes,
+changez leur ordre, supprimez celles qui ne servent pas.</li>
+<li><strong>Enregistrer le projet</strong> (<strong>Ctrl+S</strong>) garde le guide dans un fichier
+<code>.ssrproj</code>, pour continuer plus tard.</li>
+<li><strong>Exporter le guide…</strong> écrit le fichier à envoyer : un <code>.zip</code> avec un rapport HTML, ou l'un
+des <a href="#formats">autres formats</a>.</li>
 </ol>
-<p>Le bouton <strong>FR</strong>/<strong>EN</strong> change la langue de l'interface ; le rapport est écrit dans la
-langue choisie au moment de l'enregistrement. Le bouton rond d'à côté fait passer le thème de clair à sombre, puis à
-celui du système.</p>
+<p>En haut de la fenêtre, choisissez la langue (français, anglais ou espagnol), le thème (clair, sombre, ou celui du
+système) et la taille du texte. Le rapport est écrit dans la langue choisie au moment de l'export.</p>
 
 <h2 id="zip">Le contenu du ZIP</h2>
 <div class="table"><table><thead><tr><th>Fichier</th><th>Contenu</th></tr></thead><tbody>
@@ -93,7 +103,8 @@ et sa capture, et un signet par étape. Prêt à imprimer ou à joindre à un ti
 <li><strong>Word</strong> (à partir de la version 0.7.0) : le même contenu dans un document <code>.docx</code> à
 modifier, avec Word, LibreOffice ou Google Docs. Les étapes sont des titres, listés dans le volet de navigation.</li>
 <li><strong>PowerPoint</strong> (à partir de la version 0.7.0) : une présentation <code>.pptx</code> avec une capture par
-diapositive. Les titres et les consignes sont dans les notes de l'orateur.</li>
+diapositive. Les titres et les consignes sont dans les notes de l'orateur, que PowerPoint affiche sous la
+diapositive.</li>
 <li><strong>Markdown</strong> : un fichier <code>.md</code> et, à côté, un dossier <code>nom_files</code> qui contient
 les captures, liées par des chemins relatifs. Copiez les deux dans un wiki ou un dépôt de documentation.</li>
 </ul>
@@ -137,8 +148,8 @@ saisie sont repérées par une barre jaune.</li>
 <h2>Le format de steps.json</h2>
 <p>Un tableau d'étapes. Chacune a un <code>index</code>, un <code>timestamp_ms</code> (millisecondes depuis l'epoch
 Unix), un <code>elapsed_ms</code> depuis le début, une <code>action</code> (<code>"type": "click"</code> avec
-<code>button</code> et, quand elles sont connues, <code>x</code>, <code>y</code>, <code>rel_x</code>,
-<code>rel_y</code> ; ou <code>"type": "text"</code> avec <code>content</code>), la fenêtre (<code>window</code>)
+<code>button</code>, quand elles sont connues <code>x</code>, <code>y</code>, <code>rel_x</code>,
+<code>rel_y</code>, et <code>phase</code>, <code>press</code> ou <code>release</code>, quand les deux sont enregistrés ; ou <code>"type": "text"</code> avec <code>content</code>), la fenêtre (<code>window</code>)
 quand elle est connue, le nom du fichier de capture (<code>screenshot</code>) pour les clics, et la
 <code>description</code>. Une étape de saisie de la session de démonstration (enregistrée en anglais) :</p>
 <pre><code>[

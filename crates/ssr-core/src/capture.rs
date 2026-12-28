@@ -235,9 +235,10 @@ pub enum GrabError {
 /// Résultat d'une tentative de capture.
 pub type Grab = Result<(RgbaImage, Option<WindowInfo>), GrabError>;
 
-/// Délai max du backend natif (WGC / ScreenCaptureKit) : une capture saine
-/// prend quelques centaines de ms.
-const NATIVE_TIMEOUT: Duration = Duration::from_millis(1200);
+/// Délai max du backend natif : une capture saine prend quelques dizaines de ms,
+/// mais un poste virtuel fait parfois attendre la copie de l'écran deux ou trois
+/// secondes quand une fenêtre change de plan.
+const NATIVE_TIMEOUT: Duration = Duration::from_millis(4000);
 /// Délai max du repli `xcap`.
 const XCAP_TIMEOUT: Duration = Duration::from_millis(2500);
 /// Nombre max de captures abandonnées (bloquées) tolérées en parallèle : borne

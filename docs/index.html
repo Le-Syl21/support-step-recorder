@@ -44,6 +44,8 @@ that you can send to support or keep as a step-by-step how-to.</p>
 <a class="btn ghost" href="guide.html">How to use it</a>
 <a class="btn ghost" href="https://github.com/Le-Syl21/support-step-recorder">Source code</a></div>
 
+<figure class="shot app"><img src="img/editor-en.webp" width="1600" height="1074" loading="lazy" alt="The editor of Support Step Recorder: the steps on the left, the screenshot with a red ring where the user clicked, the title and the instructions on the right"><figcaption>After a recording: the steps, their screenshots, and where to write the instructions.</figcaption></figure>
+
 <h2>Why a new steps recorder</h2>
 <p>Microsoft has deprecated Steps Recorder (<code>psr.exe</code>) and plans to remove it from a future version of
 Windows. It only ever existed on Windows. <code>ssr</code> keeps the same idea, a screenshot at each click and a
@@ -51,8 +53,8 @@ readable list of steps in one file, and runs on Windows, macOS and Linux, under 
 
 <h2>What it does</h2>
 <ul>
-<li><strong>Capture on click</strong>: the screenshot shows the state <em>at</em> the click, like the real PSR, so a
-filled form is captured before it is sent.</li>
+<li><strong>Capture on click</strong>: the screenshot is taken as the mouse button goes down, like the real PSR, so a
+filled form is captured before it is sent. For a drag and drop, choose the release, or both.</li>
 <li><strong>Typed text</strong>: what you type between two clicks becomes a step of its own, placed before the click.</li>
 <li><strong>Window details</strong>: the title and application of the window, and on Windows, macOS and X11 a red
 ring where you clicked.</li>
@@ -61,7 +63,7 @@ wlroots…), with a consent dialog asked once and then remembered. <a href="linu
 <li><strong>Small files</strong>: WebP screenshots, and window captures trimmed to their content, without black borders.</li>
 <li><strong>Never blocks</strong>: image encoding and disk writes run in a background thread, so clicking stays instant.</li>
 <li><strong>Replayable HTML report</strong>: step-by-step replay mode, click a screenshot to zoom it, keyboard navigation.</li>
-<li><strong>English and French</strong> interface, picked from your locale and switchable with the <code>FR</code>/<code>EN</code> button.</li>
+<li><strong>English, French and Spanish</strong> interface, picked from your locale and changed at the top of the window.</li>
 </ul>
 
 <h2>The report</h2>
