@@ -34,9 +34,22 @@ locale, and changed at the top of the window).
 
 - **Capture on click**: takes the picture as the mouse button goes down (like a
   real PSR), before the application reacts: a filled form is captured *before*
-  it is submitted, a link before the page changes. Next to the Record button you
-  can choose the **release** instead, for the end of a drag and drop, or
-  **both**, as two steps, and delete the ones you do not need.
+  it is submitted, a link before the page changes. Wherever a recording starts
+  (the start screen, or **New recording** from an open guide) you can choose
+  the **release** instead, for the end of a drag and drop, or **both**, as two
+  steps, and delete the ones you do not need. The red band of a recording says
+  which one is in use.
+- **Keys held**: Ctrl, Shift, Alt and the Windows key (Command and Option on a
+  Mac) held during a click are in the step: *Ctrl + left click on…*.
+- **Capture key**: a key takes a screenshot without a click and adds it as a
+  step, to show a tooltip that comes when the pointer rests on something, or
+  the page a click led to. It is **F9** unless you choose another function key,
+  Insert, or none, where a recording starts. The key is read, not taken: the
+  application in front gets it too, and F9 is the function key applications do
+  the least with (F1 opens help, F5 reloads, F10 opens the menus, F11 goes full
+  screen, F12 opens the browser's tools). On Windows and X11 the picture is cut
+  out of the screen, so what is over the window is in it; on macOS it is the
+  window alone.
 - **Wayland-native**: screen capture via `xdg-desktop-portal` + **PipeWire**
   (works on GNOME, KDE, wlroots…), with a one-time **consent dialog** and a
   reusable token so it isn't asked again.
@@ -79,16 +92,19 @@ Input and screen capture are abstracted behind backends, chosen at compile time
 ### Workflow
 
 1. **Start** — choose when a click takes its screenshot (on press, on release or
-   both), then record. Screenshots are written to a **private** working folder
-   (`~/.cache/ssr` on Linux, mode 0700).
-2. Do the actions you want to document (clicks, typing).
+   both) and the capture key, then record. Screenshots are written to a
+   **private** working folder (`~/.cache/ssr` on Linux, mode 0700).
+2. Do the actions you want to document (clicks, typing), and press the capture
+   key (F9) to add what the screen shows without clicking.
 3. **Stop** — you land in the **editor**, nothing is written elsewhere yet.
    Rename steps, add instructions, reorder, delete, import steps from other
    recordings (**Import…**), add images.
 4. **Save project** (Ctrl+S) writes an editable `.ssrproj`; **Export guide…**
    writes a shareable `.zip`, `.pdf`, `.docx`, `.pptx` or `.md` (Ctrl+E repeats the
-   last format). Its **Options…** choose the image format (WebP, PNG or JPG) and what
-   the guide shows: application name, window size, automatic descriptions, date, footer.
+   last format). Its **Options…** choose the image format (WebP, PNG or JPG), what
+   the guide shows (application name, window size, automatic descriptions, date, footer)
+   and where a PowerPoint puts the titles and the instructions: in the speaker notes,
+   on the slide under the screenshot, or both.
    Files are written to a temporary file first and replace the target only once
    complete.
 
@@ -98,7 +114,7 @@ Input and screen capture are abstracted behind backends, chosen at compile time
 | `.zip` (export) | `report.html`, `guide.md`, `steps.json`, the referenced images | Send to support / colleagues |
 | `.pdf` (export) | Title, introduction, numbered steps with notes and screenshots, a bookmark per step | Print, attach to a ticket |
 | `.docx` (export) | The same as the PDF, as an editable Word document | Edit in Word, LibreOffice or Google Docs |
-| `.pptx` (export) | One screenshot per slide; titles and instructions in the speaker notes, which PowerPoint shows under the slide | Present, train |
+| `.pptx` (export) | One screenshot per slide; titles and instructions in the speaker notes, which PowerPoint shows under the slide, or on the slide under the screenshot, or both | Present, train, hand out |
 | `.md` + `name_files/` (export) | The guide in Markdown, images linked with relative paths | Paste into a wiki or docs repository |
 
 `ssr file.ssrproj` or `ssr recording.zip` opens a file at start. Imported
@@ -183,10 +199,25 @@ la langue du système, modifiable en haut de la fenêtre).
 
 - **Capture au clic** : l'image est prise quand le bouton de la souris s'enfonce
   (comme un vrai PSR), avant que l'application réagisse : un formulaire rempli
-  est capturé *avant* son envoi, un lien avant que la page change. À côté du
-  bouton d'enregistrement, on peut choisir plutôt le **relâchement**, pour la fin
-  d'un glisser-déposer, ou **les deux**, en deux étapes, et supprimer ensuite
-  celles dont on n'a pas besoin.
+  est capturé *avant* son envoi, un lien avant que la page change. Partout où un
+  enregistrement démarre (l'écran d'accueil, ou **Nouvel enregistrement** depuis
+  un guide ouvert), on peut choisir plutôt le **relâchement**, pour la fin d'un
+  glisser-déposer, ou **les deux**, en deux étapes, et supprimer ensuite celles
+  dont on n'a pas besoin. La bande rouge de l'enregistrement rappelle le choix en
+  cours.
+- **Touches tenues** : Ctrl, Maj, Alt et la touche Windows (Commande et Option
+  sur un Mac) tenues pendant un clic sont dans l'étape : *Ctrl + clic gauche
+  sur…*.
+- **Touche de capture** : une touche prend une capture sans clic et l'ajoute
+  comme étape, pour montrer une infobulle qui apparaît quand le pointeur s'arrête
+  sur un élément, ou la page à laquelle un clic a mené. C'est **F9**, sauf si vous
+  choisissez une autre touche de fonction, Inser, ou aucune, là où un
+  enregistrement démarre. La touche est lue, pas retenue : l'application au
+  premier plan la reçoit aussi, et F9 est la touche de fonction dont les
+  applications se servent le moins (F1 ouvre l'aide, F5 recharge, F10 ouvre les
+  menus, F11 passe en plein écran, F12 ouvre les outils du navigateur). Sous
+  Windows et X11, l'image est découpée dans l'écran, donc ce qui recouvre la
+  fenêtre y figure ; sous macOS, c'est la fenêtre seule.
 - **Natif Wayland** : capture d'écran via `xdg-desktop-portal` + **PipeWire**
   (GNOME, KDE, wlroots…), avec un **dialogue de consentement** unique et un jeton
   réutilisable pour ne plus le redemander.
@@ -233,17 +264,21 @@ compilation (`cfg`) et à l'exécution (Wayland ou non) :
 ### Déroulé
 
 1. **Démarrer** — choisir quand un clic prend sa capture (à l'appui, au
-   relâchement ou les deux), puis enregistrer. Les captures sont écrites dans un
-   dossier de travail **privé** (`~/.cache/ssr` sous Linux, mode 0700).
-2. Réaliser les actions à documenter (clics, saisies).
+   relâchement ou les deux) et la touche de capture, puis enregistrer. Les
+   captures sont écrites dans un dossier de travail **privé** (`~/.cache/ssr`
+   sous Linux, mode 0700).
+2. Réaliser les actions à documenter (clics, saisies), et appuyer sur la touche
+   de capture (F9) pour ajouter ce que montre l'écran sans cliquer.
 3. **Arrêter** — vous arrivez dans l'**éditeur**, rien n'est encore écrit
    ailleurs. Renommez, ajoutez des consignes, réordonnez, supprimez, importez des
    étapes d'autres enregistrements (**Importer…**), ajoutez des images.
 4. **Enregistrer le projet** (Ctrl+S) écrit un `.ssrproj` éditable ; **Exporter le
    guide…** écrit un `.zip`, un `.pdf`, un `.docx`, un `.pptx` ou un `.md` à partager
    (Ctrl+E refait le dernier format). Ses **Options…** choisissent le format des images
-   (WebP, PNG ou JPG) et ce que le guide montre : nom de l'application, taille de la
-   fenêtre, descriptions automatiques, date, pied de page. Chaque fichier est d'abord écrit à côté puis ne remplace la
+   (WebP, PNG ou JPG), ce que le guide montre (nom de l'application, taille de la
+   fenêtre, descriptions automatiques, date, pied de page) et où un PowerPoint met les
+   titres et les consignes : dans les notes de l'orateur, sur la diapositive sous la
+   capture, ou les deux. Chaque fichier est d'abord écrit à côté puis ne remplace la
    cible qu'une fois complet.
 
 | Fichier | Contenu | Usage |
@@ -252,7 +287,7 @@ compilation (`cfg`) et à l'exécution (Wayland ou non) :
 | `.zip` (export) | `report.html`, `guide.md`, `steps.json`, les images référencées | Envoyer au support / à des collègues |
 | `.pdf` (export) | Titre, introduction, étapes numérotées avec consignes et captures, un signet par étape | Imprimer, joindre à un ticket |
 | `.docx` (export) | La même chose que le PDF, en document Word modifiable | Modifier dans Word, LibreOffice ou Google Docs |
-| `.pptx` (export) | Une capture par diapositive ; titres et consignes dans les notes de l'orateur, que PowerPoint affiche sous la diapositive | Présenter, former |
+| `.pptx` (export) | Une capture par diapositive ; titres et consignes dans les notes de l'orateur, que PowerPoint affiche sous la diapositive, ou sur la diapositive sous la capture, ou les deux | Présenter, former, distribuer |
 | `.md` + `nom_files/` (export) | Le guide en Markdown, images liées par chemins relatifs | Coller dans un wiki ou un dépôt de documentation |
 
 `ssr fichier.ssrproj` ou `ssr enregistrement.zip` ouvre un fichier au démarrage.

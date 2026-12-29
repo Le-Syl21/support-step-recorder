@@ -94,6 +94,10 @@ def downloads(lang):
     return f'<div class="table"><table class="dl"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
 
 
+# The size of the pictures of the application, in docs/img.
+SHOTS = {"editor": (1600, 1074), "start": (1600, 1031)}
+
+
 def app_figure(name, lang):
     """The application itself: "editor" (a recording of this site) or "start"."""
     img = ("../" if lang == "fr" else "") + "img/"
@@ -104,12 +108,15 @@ def app_figure(name, lang):
         ("editor", "fr"): ("L'éditeur de Support Step Recorder : les étapes à gauche, la capture avec un cercle rouge à "
                            "l'endroit du clic, le titre et les consignes à droite",
                            "Après un enregistrement : les étapes, leurs captures, et où rédiger les consignes."),
-        ("start", "en"): ("The start screen of Support Step Recorder: Start recording, and next to it On press, On "
-                          "release, Both", "The start screen, on macOS."),
-        ("start", "fr"): ("L'écran d'accueil de Support Step Recorder : Démarrer l'enregistrement, et à côté À l'appui, Au "
-                          "relâchement, Les deux", "L'écran d'accueil, sous macOS."),
+        ("start", "en"): ("The start screen of Support Step Recorder: on the left what it does, on the right Start "
+                          "recording, the choice On press, On release, Both, and the key that takes a screenshot "
+                          "without a click", "The start screen."),
+        ("start", "fr"): ("L'écran d'accueil de Support Step Recorder : à gauche ce qu'il fait, à droite Démarrer "
+                          "l'enregistrement, le choix À l'appui, Au relâchement, Les deux, et la touche qui prend une "
+                          "capture sans clic", "L'écran d'accueil."),
     }[name, lang]
-    return (f'<figure class="shot app"><img src="{img}{name}-{lang}.webp" width="1600" height="1074" loading="lazy" '
+    width, height = SHOTS[name]
+    return (f'<figure class="shot app"><img src="{img}{name}-{lang}.webp" width="{width}" height="{height}" loading="lazy" '
             f'alt="{alt}"><figcaption>{caption}</figcaption></figure>')
 
 
@@ -397,7 +404,9 @@ and what ends up in the <code>.zip</code>.</p>
 <p>Open <code>ssr</code> and click <strong>Start recording</strong>. A red band shows that it records, for how long,
 and how many steps it has.</p>
 {app_figure('start', lang)}
-<p id="moment">Next to the button, choose <strong>when a click takes its screenshot</strong> (from version 0.8.0 on):</p>
+<p id="moment">Before you start, choose <strong>when a click takes its screenshot</strong> (from version 0.8.0 on).
+From version 0.9.0 on, <strong>New recording</strong> in an open guide asks the same, and the red band says which choice
+is in use:</p>
 <div class="table"><table><thead><tr><th>Choice</th><th>What the picture shows</th><th>When to use it</th></tr></thead><tbody>
 <tr><td><strong>On press</strong></td><td>What you click, with its tooltip, before the application reacts.</td><td>Most guides, above
 all when a click changes the page: a website, Power BI…</td></tr>
@@ -406,6 +415,9 @@ application may already show its next page.</td><td>Drag and drop, selections.</
 <tr><td><strong>Both</strong></td><td>Two steps for each click: the press, then the release.</td><td>When you are not sure: delete
 the steps you do not need in the editor.</td></tr>
 </tbody></table></div>
+<p id="capture-key">Under it, from version 0.9.0 on, choose the <strong>key that takes a screenshot without a
+click</strong>: <strong>F9</strong>, another function key (F1 to F15), Insert, or none. The red band names it during the
+recording. <a href="#without-a-click">What it is for</a>.</p>
 <ul>
 <li>Screenshots stay on your computer, in a private folder, until you save the project or export the guide. After a
 crash, <code>ssr</code> offers to recover them.</li>
@@ -418,6 +430,16 @@ crash, <code>ssr</code> offers to recover them.</li>
 <li><strong>Each click</strong> takes a screenshot of the window you click, with the menu it shows, if any. On
 Windows, macOS and X11, a red ring marks the spot you clicked, and clicks on <code>ssr</code>'s own window are not
 recorded.</li>
+<li><strong>The keys held during a click</strong> are in the step, from version 0.9.0 on: <em>Ctrl + left click on…</em>.
+Ctrl, Shift, Alt and the Windows key are noted; on a Mac, Command and Option as well.</li>
+<li id="without-a-click"><strong>The capture key</strong> (F9 unless you chose another one, from version 0.9.0 on) adds a
+step with a screenshot of the window in front, without a click and without a red ring. Use it for what a click cannot
+show: a tooltip that comes when the pointer rests on something, or the page a click led to once it has loaded.
+<code>ssr</code> reads the key and does not take it: the application in front receives it too. F9 is the default
+because applications do the least with it (F1 opens help, F5 reloads a page, F10 opens the menus, F11 goes full screen,
+F12 opens the browser's tools); choose another key if yours uses F9. On a Mac laptop, hold <strong>fn</strong> as well.
+On Windows and X11 the picture is cut out of the screen, so a tooltip over the window is in it; on macOS it is the
+window alone.</li>
 <li><strong>Typed text</strong> is collected until the next click, then saved as a separate step just before that
 click. Letters, digits, punctuation, Space, Enter, Tab and Backspace are taken into account; arrows, function keys
 and shortcuts are not turned into text.</li>
@@ -457,7 +479,8 @@ screenshot, and a bookmark per step. Ready to print or attach to a ticket.</li>
 <li><strong>Word</strong> (from version 0.7.0 on): the same content as a <code>.docx</code> document to edit, in Word,
 LibreOffice or Google Docs. The steps are headings, listed in the navigation pane.</li>
 <li><strong>PowerPoint</strong> (from version 0.7.0 on): a <code>.pptx</code> presentation with one screenshot per slide.
-The titles and the instructions are in the speaker notes, which PowerPoint shows under the slide.</li>
+The titles and the instructions are in the speaker notes, which PowerPoint shows under the slide. From version 0.9.0
+on, <a href="#export-options">an option</a> writes them on the slide, under the screenshot.</li>
 <li><strong>Markdown</strong>: a <code>.md</code> file and a <code>name_files</code> folder next to it holding the
 screenshots, linked with relative paths. Copy both into a wiki or a documentation repository.</li>
 </ul>
@@ -469,7 +492,11 @@ screenshots, linked with relative paths. Copy both into a wiki or a documentatio
 <li>the <strong>format of the images</strong>: WebP (the lightest), PNG or JPG. Google Docs and older programs do not read
 WebP;</li>
 <li><strong>what is shown</strong>: the application's name, the size of the window, the automatic descriptions
-(“Left click on…”), the date, the page footer. The titles you wrote always stay.</li>
+(“Left click on…”), the date, the page footer. The titles you wrote always stay;</li>
+<li>from version 0.9.0 on, <strong>where a PowerPoint puts the titles and the instructions</strong>: <strong>In the
+notes</strong> (the slide is the screenshot alone, for someone who presents the guide), <strong>On the slide</strong>
+(under the screenshot, for a file that is sent and read without a presenter) or <strong>Both</strong>. On the slide, the
+screenshot leaves the text the room it needs, and a long text is set in smaller letters.</li>
 </ul>
 <p>In the ZIP, <code>steps.json</code> keeps everything whatever the options: it is what the application opens again. Leave
 it out before sending the ZIP if it should not be read.</p>
@@ -499,10 +526,11 @@ start, the application, its process ID and the window size. Typed-text steps are
 <h2>The steps.json format</h2>
 <p>An array of steps. Each has an <code>index</code>, a <code>timestamp_ms</code> (milliseconds since the Unix epoch),
 an <code>elapsed_ms</code> since the start, an <code>action</code> (<code>"type": "click"</code> with
-<code>button</code>, when known <code>x</code>, <code>y</code>, <code>rel_x</code>, <code>rel_y</code>, and
-<code>phase</code>, <code>press</code> or <code>release</code>, when both are recorded; or
-<code>"type": "text"</code> with <code>content</code>), the <code>window</code> when known, the
-<code>screenshot</code> file name for clicks, and the <code>description</code>. A typed-text step from the demo
+<code>button</code>, when known <code>x</code>, <code>y</code>, <code>rel_x</code>, <code>rel_y</code>,
+<code>phase</code>, <code>press</code> or <code>release</code>, when both are recorded, and <code>modifiers</code>, the
+keys held, such as <code>["ctrl", "shift"]</code>, when there are some; <code>"type": "text"</code> with
+<code>content</code>; or <code>"type": "screenshot"</code> for the capture key), the <code>window</code> when known, the
+<code>screenshot</code> file name for clicks and screenshots, and the <code>description</code>. A typed-text step from the demo
 session above:</p>
 <pre><code>{steps_json}</code></pre>
 """)
@@ -518,8 +546,9 @@ détaille un enregistrement et ce que contient le <code>.zip</code> obtenu.</p>
 <p>Ouvrez <code>ssr</code> et cliquez sur <strong>Démarrer l'enregistrement</strong>. Une bande rouge indique que
 l'enregistrement tourne, depuis combien de temps, et le nombre d'étapes.</p>
 {app_figure('start', lang)}
-<p id="moment">À côté du bouton, choisissez <strong>quand un clic prend sa capture</strong> (à partir de la version
-0.8.0) :</p>
+<p id="moment">Avant de démarrer, choisissez <strong>quand un clic prend sa capture</strong> (à partir de la version
+0.8.0). À partir de la version 0.9.0, <strong>Nouvel enregistrement</strong>, dans un guide ouvert, pose la même
+question, et la bande rouge rappelle le choix en cours :</p>
 <div class="table"><table><thead><tr><th>Choix</th><th>Ce que montre l'image</th><th>Quand s'en servir</th></tr></thead><tbody>
 <tr><td><strong>À l'appui</strong></td><td>Ce que vous cliquez, avec son infobulle, avant que l'application réagisse.</td><td>La
 plupart des guides, surtout quand un clic change de page : site web, Power BI…</td></tr>
@@ -528,6 +557,9 @@ clic, l'application affiche peut-être déjà la page suivante.</td><td>Glisser-
 <tr><td><strong>Les deux</strong></td><td>Deux étapes par clic : l'appui, puis le relâchement.</td><td>Dans le doute : supprimez
 ensuite dans l'éditeur les étapes inutiles.</td></tr>
 </tbody></table></div>
+<p id="capture-key">En dessous, à partir de la version 0.9.0, choisissez la <strong>touche qui prend une capture sans
+clic</strong> : <strong>F9</strong>, une autre touche de fonction (F1 à F15), Inser, ou aucune. La bande rouge la rappelle
+pendant l'enregistrement. <a href="#without-a-click">À quoi elle sert</a>.</p>
 <ul>
 <li>Les captures restent sur votre ordinateur, dans un dossier privé, jusqu'à ce que vous enregistriez le projet ou
 exportiez le guide. Après un plantage, <code>ssr</code> propose de les récupérer.</li>
@@ -540,6 +572,17 @@ exportiez le guide. Après un plantage, <code>ssr</code> propose de les récupé
 <li><strong>Chaque clic</strong> déclenche une capture de la fenêtre cliquée, avec le menu qu'elle affiche. Sous Windows,
 macOS et X11, un cercle rouge marque l'endroit cliqué, et les clics dans la fenêtre de <code>ssr</code> ne sont pas
 enregistrés.</li>
+<li><strong>Les touches tenues pendant un clic</strong> sont dans l'étape, à partir de la version 0.9.0 : <em>Ctrl + clic
+gauche sur…</em>. Ctrl, Maj, Alt et la touche Windows sont notées ; sur un Mac, Commande et Option aussi.</li>
+<li id="without-a-click"><strong>La touche de capture</strong> (F9, sauf si vous en avez choisi une autre, à partir de la
+version 0.9.0) ajoute une étape avec une capture de la fenêtre au premier plan, sans clic et sans cercle rouge.
+Servez-vous-en pour ce qu'un clic ne peut pas montrer : une infobulle qui apparaît quand le pointeur s'arrête sur un
+élément, ou la page à laquelle un clic a mené, une fois chargée. <code>ssr</code> lit la touche sans la retenir :
+l'application au premier plan la reçoit aussi. F9 est le choix par défaut parce que c'est la touche dont les
+applications se servent le moins (F1 ouvre l'aide, F5 recharge une page, F10 ouvre les menus, F11 passe en plein
+écran, F12 ouvre les outils du navigateur) ; choisissez-en une autre si la vôtre utilise F9. Sur un Mac portable,
+tenez aussi <strong>fn</strong>. Sous Windows et X11, l'image est découpée dans l'écran, donc une infobulle qui
+recouvre la fenêtre y figure ; sous macOS, c'est la fenêtre seule.</li>
 <li><strong>Le texte saisi</strong> est mis de côté jusqu'au clic suivant, puis enregistré comme une étape à part,
 juste avant ce clic. Lettres, chiffres, ponctuation, Espace, Entrée, Tab et Retour arrière sont pris en compte ; les
 flèches, les touches de fonction et les raccourcis ne deviennent pas du texte.</li>
@@ -580,7 +623,8 @@ et sa capture, et un signet par étape. Prêt à imprimer ou à joindre à un ti
 modifier, avec Word, LibreOffice ou Google Docs. Les étapes sont des titres, listés dans le volet de navigation.</li>
 <li><strong>PowerPoint</strong> (à partir de la version 0.7.0) : une présentation <code>.pptx</code> avec une capture par
 diapositive. Les titres et les consignes sont dans les notes de l'orateur, que PowerPoint affiche sous la
-diapositive.</li>
+diapositive. À partir de la version 0.9.0, <a href="#export-options">une option</a> les écrit sur la diapositive, sous
+la capture.</li>
 <li><strong>Markdown</strong> : un fichier <code>.md</code> et, à côté, un dossier <code>nom_files</code> qui contient
 les captures, liées par des chemins relatifs. Copiez les deux dans un wiki ou un dépôt de documentation.</li>
 </ul>
@@ -592,7 +636,11 @@ les captures, liées par des chemins relatifs. Copiez les deux dans un wiki ou u
 <li>le <strong>format des images</strong> : WebP (le plus léger), PNG ou JPG. Google Docs et d'anciens logiciels ne
 lisent pas le WebP ;</li>
 <li><strong>ce qui est montré</strong> : le nom de l'application, la taille de la fenêtre, les descriptions automatiques
-(« Clic gauche sur… »), la date, le pied de page. Les titres que vous avez écrits restent toujours.</li>
+(« Clic gauche sur… »), la date, le pied de page. Les titres que vous avez écrits restent toujours ;</li>
+<li>à partir de la version 0.9.0, <strong>où un PowerPoint met les titres et les consignes</strong> : <strong>Dans les
+notes</strong> (la diapositive montre la capture seule, pour quelqu'un qui présente le guide), <strong>Sur la
+diapositive</strong> (sous la capture, pour un fichier envoyé et lu sans orateur) ou <strong>Les deux</strong>. Sur la
+diapositive, la capture laisse au texte la place qu'il lui faut, et un long texte est écrit plus petit.</li>
 </ul>
 <p>Dans le ZIP, <code>steps.json</code> garde tout, quelles que soient les options : c'est lui que l'application rouvre.
 Retirez-le avant d'envoyer le ZIP si son contenu ne doit pas être lu.</p>
@@ -625,8 +673,11 @@ saisie sont repérées par une barre jaune.</li>
 <p>Un tableau d'étapes. Chacune a un <code>index</code>, un <code>timestamp_ms</code> (millisecondes depuis l'epoch
 Unix), un <code>elapsed_ms</code> depuis le début, une <code>action</code> (<code>"type": "click"</code> avec
 <code>button</code>, quand elles sont connues <code>x</code>, <code>y</code>, <code>rel_x</code>,
-<code>rel_y</code>, et <code>phase</code>, <code>press</code> ou <code>release</code>, quand les deux sont enregistrés ; ou <code>"type": "text"</code> avec <code>content</code>), la fenêtre (<code>window</code>)
-quand elle est connue, le nom du fichier de capture (<code>screenshot</code>) pour les clics, et la
+<code>rel_y</code>, <code>phase</code>, <code>press</code> ou <code>release</code>, quand les deux sont enregistrés, et
+<code>modifiers</code>, les touches tenues, par exemple <code>["ctrl", "shift"]</code>, quand il y en a ;
+<code>"type": "text"</code> avec <code>content</code> ; ou <code>"type": "screenshot"</code> pour la touche de
+capture), la fenêtre (<code>window</code>) quand elle est connue, le nom du fichier de capture
+(<code>screenshot</code>) pour les clics et les captures, et la
 <code>description</code>. Une étape de saisie de la session de démonstration (enregistrée en anglais) :</p>
 <pre><code>{steps_json}</code></pre>
 """)
@@ -821,6 +872,10 @@ def faq_items(lang):
             ("Does it record video?",
              "<p>No. It takes one screenshot per click, or two if you ask for the press and the release, saved as "
              "WebP images.</p>"),
+            ("How do I show a tooltip, or a page I did not click?",
+             f"<p>From version 0.9.0 on, press the capture key during the recording, F9 unless you chose another one: "
+             f"it adds a screenshot of the window in front as a step, without a click. See "
+             f"<a href=\"{p('guide')}#without-a-click\">the capture key</a>.</p>"),
             ("Where are screenshots kept during a recording?",
              "<p>In a <code>support-step-recorder</code> folder inside the system's temporary directory, until you "
              "save. That folder is emptied when the next recording starts.</p>"),
@@ -866,6 +921,10 @@ def faq_items(lang):
         ("Enregistre-t-il une vidéo ?",
          "<p>Non. Il prend une capture par clic, ou deux si vous demandez l'appui et le relâchement, enregistrées "
          "en images WebP.</p>"),
+        ("Comment montrer une infobulle, ou une page sans cliquer dessus ?",
+         f"<p>À partir de la version 0.9.0, appuyez sur la touche de capture pendant l'enregistrement, F9 sauf si vous "
+         f"en avez choisi une autre : elle ajoute une capture de la fenêtre au premier plan comme étape, sans clic. Voir "
+         f"<a href=\"{p('guide')}#without-a-click\">la touche de capture</a>.</p>"),
         ("Où sont gardées les captures pendant l'enregistrement ?",
          "<p>Dans un dossier <code>support-step-recorder</code> du dossier temporaire du système, jusqu'à ce que vous "
          "enregistriez. Ce dossier est vidé au démarrage de l'enregistrement suivant.</p>"),

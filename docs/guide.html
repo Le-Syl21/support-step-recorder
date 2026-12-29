@@ -41,8 +41,10 @@ and what ends up in the <code>.zip</code>.</p>
 <h2>1. Start</h2>
 <p>Open <code>ssr</code> and click <strong>Start recording</strong>. A red band shows that it records, for how long,
 and how many steps it has.</p>
-<figure class="shot app"><img src="img/start-en.webp" width="1600" height="1074" loading="lazy" alt="The start screen of Support Step Recorder: Start recording, and next to it On press, On release, Both"><figcaption>The start screen, on macOS.</figcaption></figure>
-<p id="moment">Next to the button, choose <strong>when a click takes its screenshot</strong> (from version 0.8.0 on):</p>
+<figure class="shot app"><img src="img/start-en.webp" width="1600" height="1031" loading="lazy" alt="The start screen of Support Step Recorder: on the left what it does, on the right Start recording, the choice On press, On release, Both, and the key that takes a screenshot without a click"><figcaption>The start screen.</figcaption></figure>
+<p id="moment">Before you start, choose <strong>when a click takes its screenshot</strong> (from version 0.8.0 on).
+From version 0.9.0 on, <strong>New recording</strong> in an open guide asks the same, and the red band says which choice
+is in use:</p>
 <div class="table"><table><thead><tr><th>Choice</th><th>What the picture shows</th><th>When to use it</th></tr></thead><tbody>
 <tr><td><strong>On press</strong></td><td>What you click, with its tooltip, before the application reacts.</td><td>Most guides, above
 all when a click changes the page: a website, Power BI…</td></tr>
@@ -51,6 +53,9 @@ application may already show its next page.</td><td>Drag and drop, selections.</
 <tr><td><strong>Both</strong></td><td>Two steps for each click: the press, then the release.</td><td>When you are not sure: delete
 the steps you do not need in the editor.</td></tr>
 </tbody></table></div>
+<p id="capture-key">Under it, from version 0.9.0 on, choose the <strong>key that takes a screenshot without a
+click</strong>: <strong>F9</strong>, another function key (F1 to F15), Insert, or none. The red band names it during the
+recording. <a href="#without-a-click">What it is for</a>.</p>
 <ul>
 <li>Screenshots stay on your computer, in a private folder, until you save the project or export the guide. After a
 crash, <code>ssr</code> offers to recover them.</li>
@@ -63,6 +68,16 @@ crash, <code>ssr</code> offers to recover them.</li>
 <li><strong>Each click</strong> takes a screenshot of the window you click, with the menu it shows, if any. On
 Windows, macOS and X11, a red ring marks the spot you clicked, and clicks on <code>ssr</code>'s own window are not
 recorded.</li>
+<li><strong>The keys held during a click</strong> are in the step, from version 0.9.0 on: <em>Ctrl + left click on…</em>.
+Ctrl, Shift, Alt and the Windows key are noted; on a Mac, Command and Option as well.</li>
+<li id="without-a-click"><strong>The capture key</strong> (F9 unless you chose another one, from version 0.9.0 on) adds a
+step with a screenshot of the window in front, without a click and without a red ring. Use it for what a click cannot
+show: a tooltip that comes when the pointer rests on something, or the page a click led to once it has loaded.
+<code>ssr</code> reads the key and does not take it: the application in front receives it too. F9 is the default
+because applications do the least with it (F1 opens help, F5 reloads a page, F10 opens the menus, F11 goes full screen,
+F12 opens the browser's tools); choose another key if yours uses F9. On a Mac laptop, hold <strong>fn</strong> as well.
+On Windows and X11 the picture is cut out of the screen, so a tooltip over the window is in it; on macOS it is the
+window alone.</li>
 <li><strong>Typed text</strong> is collected until the next click, then saved as a separate step just before that
 click. Letters, digits, punctuation, Space, Enter, Tab and Backspace are taken into account; arrows, function keys
 and shortcuts are not turned into text.</li>
@@ -102,7 +117,8 @@ screenshot, and a bookmark per step. Ready to print or attach to a ticket.</li>
 <li><strong>Word</strong> (from version 0.7.0 on): the same content as a <code>.docx</code> document to edit, in Word,
 LibreOffice or Google Docs. The steps are headings, listed in the navigation pane.</li>
 <li><strong>PowerPoint</strong> (from version 0.7.0 on): a <code>.pptx</code> presentation with one screenshot per slide.
-The titles and the instructions are in the speaker notes, which PowerPoint shows under the slide.</li>
+The titles and the instructions are in the speaker notes, which PowerPoint shows under the slide. From version 0.9.0
+on, <a href="#export-options">an option</a> writes them on the slide, under the screenshot.</li>
 <li><strong>Markdown</strong>: a <code>.md</code> file and a <code>name_files</code> folder next to it holding the
 screenshots, linked with relative paths. Copy both into a wiki or a documentation repository.</li>
 </ul>
@@ -114,7 +130,11 @@ screenshots, linked with relative paths. Copy both into a wiki or a documentatio
 <li>the <strong>format of the images</strong>: WebP (the lightest), PNG or JPG. Google Docs and older programs do not read
 WebP;</li>
 <li><strong>what is shown</strong>: the application's name, the size of the window, the automatic descriptions
-(“Left click on…”), the date, the page footer. The titles you wrote always stay.</li>
+(“Left click on…”), the date, the page footer. The titles you wrote always stay;</li>
+<li>from version 0.9.0 on, <strong>where a PowerPoint puts the titles and the instructions</strong>: <strong>In the
+notes</strong> (the slide is the screenshot alone, for someone who presents the guide), <strong>On the slide</strong>
+(under the screenshot, for a file that is sent and read without a presenter) or <strong>Both</strong>. On the slide, the
+screenshot leaves the text the room it needs, and a long text is set in smaller letters.</li>
 </ul>
 <p>In the ZIP, <code>steps.json</code> keeps everything whatever the options: it is what the application opens again. Leave
 it out before sending the ZIP if it should not be read.</p>
@@ -144,10 +164,11 @@ start, the application, its process ID and the window size. Typed-text steps are
 <h2>The steps.json format</h2>
 <p>An array of steps. Each has an <code>index</code>, a <code>timestamp_ms</code> (milliseconds since the Unix epoch),
 an <code>elapsed_ms</code> since the start, an <code>action</code> (<code>"type": "click"</code> with
-<code>button</code>, when known <code>x</code>, <code>y</code>, <code>rel_x</code>, <code>rel_y</code>, and
-<code>phase</code>, <code>press</code> or <code>release</code>, when both are recorded; or
-<code>"type": "text"</code> with <code>content</code>), the <code>window</code> when known, the
-<code>screenshot</code> file name for clicks, and the <code>description</code>. A typed-text step from the demo
+<code>button</code>, when known <code>x</code>, <code>y</code>, <code>rel_x</code>, <code>rel_y</code>,
+<code>phase</code>, <code>press</code> or <code>release</code>, when both are recorded, and <code>modifiers</code>, the
+keys held, such as <code>["ctrl", "shift"]</code>, when there are some; <code>"type": "text"</code> with
+<code>content</code>; or <code>"type": "screenshot"</code> for the capture key), the <code>window</code> when known, the
+<code>screenshot</code> file name for clicks and screenshots, and the <code>description</code>. A typed-text step from the demo
 session above:</p>
 <pre><code>[
   {
