@@ -9,7 +9,7 @@ use std::thread::JoinHandle;
 use crate::capture::Screen;
 use crate::i18n::Lang;
 use crate::input::{self, Button, InputEvent, InputHandle, Keycode};
-use crate::model::{ClickPhase, Modifier};
+use crate::model::{ClickPhase, Modifier, WindowInfo};
 use crate::progress::Progress;
 use crate::session::Session;
 use crate::text;
@@ -43,6 +43,107 @@ impl CaptureMoment {
     }
 }
 
+/// The key that adds a screenshot as a step during a recording, without a
+/// click: for a tooltip shown on hover, or the page a click leads to.
+///
+/// The key is read, not taken: the application in front gets it too. F9 is the
+/// default on every system because it is the function key that does the least
+/// there: F1 opens the help, F2 renames, F3 and F7 search or check, F4 repeats
+/// or closes, F5 reloads, F6 and F10 move the focus (and the tooltip is gone),
+/// F8 starts a selection mode in Office, F11 goes full screen, F12 opens the
+/// developer tools or "Save as". F9 recalculates a spreadsheet, and that is
+/// about all. On a Mac laptop it is typed with fn, as any function key.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CaptureKey {
+    /// No key: only the clicks take screenshots.
+    Off,
+    F1,
+    F2,
+    F3,
+    F4,
+    F5,
+    F6,
+    F7,
+    F8,
+    #[default]
+    F9,
+    F10,
+    F11,
+    F12,
+    F13,
+    F14,
+    F15,
+    Insert,
+}
+
+impl CaptureKey {
+    pub const ALL: [Self; 17] = [
+        Self::Off,
+        Self::F1,
+        Self::F2,
+        Self::F3,
+        Self::F4,
+        Self::F5,
+        Self::F6,
+        Self::F7,
+        Self::F8,
+        Self::F9,
+        Self::F10,
+        Self::F11,
+        Self::F12,
+        Self::F13,
+        Self::F14,
+        Self::F15,
+        Self::Insert,
+    ];
+
+    /// As it is written on the key. `None`: no key.
+    pub fn label(self, lang: Lang) -> Option<&'static str> {
+        Some(match self {
+            Self::Off => return None,
+            Self::F1 => "F1",
+            Self::F2 => "F2",
+            Self::F3 => "F3",
+            Self::F4 => "F4",
+            Self::F5 => "F5",
+            Self::F6 => "F6",
+            Self::F7 => "F7",
+            Self::F8 => "F8",
+            Self::F9 => "F9",
+            Self::F10 => "F10",
+            Self::F11 => "F11",
+            Self::F12 => "F12",
+            Self::F13 => "F13",
+            Self::F14 => "F14",
+            Self::F15 => "F15",
+            Self::Insert => lang.pick("Inser", "Insert", "Insert"),
+        })
+    }
+
+    fn keycode(self) -> Option<Keycode> {
+        Some(match self {
+            Self::Off => return None,
+            Self::F1 => Keycode::F1,
+            Self::F2 => Keycode::F2,
+            Self::F3 => Keycode::F3,
+            Self::F4 => Keycode::F4,
+            Self::F5 => Keycode::F5,
+            Self::F6 => Keycode::F6,
+            Self::F7 => Keycode::F7,
+            Self::F8 => Keycode::F8,
+            Self::F9 => Keycode::F9,
+            Self::F10 => Keycode::F10,
+            Self::F11 => Keycode::F11,
+            Self::F12 => Keycode::F12,
+            Self::F13 => Keycode::F13,
+            Self::F14 => Keycode::F14,
+            Self::F15 => Keycode::F15,
+            Self::Insert => Keycode::Insert,
+        })
+    }
+}
+
 /// Poignée d'enregistrement : tant qu'elle vit, les événements sont capturés.
 pub struct Recorder {
     /// Session partagée avec l'IHM (lecture seule côté IHM).
@@ -60,12 +161,14 @@ impl Recorder {
     /// Démarre la capture dans le dossier `dir` (backend choisi automatiquement).
     ///
     /// `progress` reçoit l'action longue en cours (attente de capture, sauvegarde
-    /// de l'image) pour affichage par l'IHM.
+    /// de l'image) pour affichage par l'IHM. `moment`: when a click takes its
+    /// screenshot; `key`: the key that takes one without a click.
     pub fn start(
         dir: PathBuf,
         progress: Progress,
         lang: Lang,
         moment: CaptureMoment,
+        key: CaptureKey,
     ) -> std::io::Result<Self> {
         let session = Arc::new(Mutex::new(Session::new(dir, lang)?));
         let backend = input::select();
@@ -91,6 +194,7 @@ impl Recorder {
                 jobs,
                 lang,
                 moment,
+                capture_key: key.keycode(),
                 own_press: None,
             };
             std::thread::Builder::new()
@@ -151,6 +255,9 @@ fn consume(rx: Receiver<InputEvent>, mut clicks: Clicks) {
         match event {
             InputEvent::MouseDown { button, pos } => clicks.on(ClickPhase::Press, button, pos),
             InputEvent::MouseUp { button, pos } => clicks.on(ClickPhase::Release, button, pos),
+            // The capture key is an order to us, not something typed.
+            InputEvent::KeyDown(key) if Some(key) == clicks.capture_key => clicks.screenshot(),
+            InputEvent::KeyUp(key) if Some(key) == clicks.capture_key => {}
             InputEvent::KeyDown(key) => on_key_down(&clicks.session, key),
             InputEvent::KeyUp(key) => on_key_up(&clicks.session, key),
         }
@@ -165,6 +272,8 @@ struct Clicks {
     jobs: Sender<Job>,
     lang: Lang,
     moment: CaptureMoment,
+    /// The key that takes a screenshot without a click.
+    capture_key: Option<Keycode>,
     /// The button that went down on one of our own windows: its release is
     /// not a step either, wherever it happens.
     own_press: Option<Button>,
@@ -198,10 +307,35 @@ impl Clicks {
     }
 
     fn record(&self, button: Button, phase: Option<ClickPhase>, pos: Option<(i32, i32)>) {
+        self.step(
+            || self.screen.capture_for_click(pos),
+            |s, info, name| s.record_click(button, phase, pos, info, name),
+        );
+    }
+
+    /// The capture key: the window in front as the screen shows it now. No
+    /// click is marked on the picture, and nothing takes the focus or moves: a
+    /// tooltip stays where it is, and is on the picture.
+    fn screenshot(&self) {
+        if !self.session.lock().map(|s| s.recording).unwrap_or(false) {
+            return;
+        }
+        self.step(
+            || self.screen.capture_as_shown(),
+            Session::record_screenshot,
+        );
+    }
+
+    /// Takes the picture, then lets `record` add its step to the session.
+    fn step(
+        &self,
+        capture: impl FnOnce() -> Option<(crate::writer::Pixels, Option<WindowInfo>)>,
+        record: impl FnOnce(&mut Session, Option<WindowInfo>, Option<String>),
+    ) {
         // Seule partie synchrone au clic : le snapshot de l'écran (grab xcap ou
         // dernière frame du portail). L'encodage est délégué au writer.
         self.progress.set(self.lang.msg_capturing());
-        let capture = self.screen.capture_for_click(pos);
+        let capture = capture();
         self.progress.clear();
 
         let Some((pixels, info)) = capture else {
@@ -219,7 +353,7 @@ impl Clicks {
         }
         let name = s.next_screenshot_name();
         let path = s.dir.join(&name);
-        s.record_click(button, phase, pos, info, Some(name));
+        record(&mut s, info, Some(name));
         drop(s);
 
         let _ = self.jobs.send(Job {
@@ -266,6 +400,7 @@ fn on_key_up(session: &Arc<Mutex<Session>>, key: Keycode) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::Step;
 
     /// Ctrl and Shift held, a letter typed, a click, then the keys let go.
     #[test]
@@ -304,6 +439,85 @@ mod tests {
         );
         drop(s);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// What the keys of a recording do, through the loop that reads them.
+    fn after(key: CaptureKey, keys: &[Keycode]) -> (Vec<Step>, std::path::PathBuf) {
+        static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("ssr-key-{}-{n}", std::process::id()));
+        let session = Arc::new(Mutex::new(Session::new(&dir, Lang::En).unwrap()));
+        let progress = Progress::new();
+        let writer = Writer::new(progress.clone(), Lang::En);
+        let (tx, rx) = channel();
+        let clicks = Clicks {
+            session: session.clone(),
+            progress,
+            screen: Screen::Xcap,
+            jobs: writer.sender(),
+            lang: Lang::En,
+            moment: CaptureMoment::Press,
+            capture_key: key.keycode(),
+            own_press: None,
+        };
+        for key in keys {
+            tx.send(InputEvent::KeyDown(*key)).unwrap();
+            tx.send(InputEvent::KeyUp(*key)).unwrap();
+        }
+        drop(tx);
+        consume(rx, clicks);
+        drop(writer); // the pictures are written
+        let mut s = session.lock().unwrap();
+        s.stop();
+        (s.steps.clone(), dir)
+    }
+
+    /// The capture key adds a step with its picture, between what was typed
+    /// before and after; it is not typed text, and the other function keys
+    /// stay what they were.
+    #[test]
+    fn the_capture_key_takes_a_screenshot_without_a_click() {
+        use crate::model::Action;
+        use Keycode::{A, B, F8, F9};
+        let (steps, dir) = after(CaptureKey::F9, &[A, F9, B, F8, F9]);
+        let kinds: Vec<String> = steps
+            .iter()
+            .map(|s| match &s.action {
+                Action::Text { content } => format!("typed {content}"),
+                Action::Screenshot => "screenshot".to_owned(),
+                Action::Click { .. } => "click".to_owned(),
+            })
+            .collect();
+        assert_eq!(kinds, ["typed a", "screenshot", "typed b", "screenshot"]);
+        assert_eq!(steps[1].description, "Screenshot of the active window");
+        for step in [&steps[1], &steps[3]] {
+            let picture = dir.join(step.screenshot.as_ref().expect("a picture"));
+            assert!(picture.is_file(), "{} is written", picture.display());
+        }
+        let _ = std::fs::remove_dir_all(dir);
+
+        // Without a key, F9 is a key like the others: nothing happens.
+        let (steps, dir) = after(CaptureKey::Off, &[A, F9]);
+        assert_eq!(steps.len(), 1);
+        assert!(matches!(&steps[0].action, Action::Text { content } if content == "a"));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Every choice has its key, and its name; "no key" has neither.
+    #[test]
+    fn every_capture_key_is_a_key() {
+        for key in CaptureKey::ALL {
+            let off = key == CaptureKey::Off;
+            assert_eq!(key.keycode().is_none(), off, "{key:?}");
+            assert_eq!(key.label(Lang::En).is_none(), off, "{key:?}");
+            // Never a key of the typed text or of a click.
+            if let Some(code) = key.keycode() {
+                assert!(text::key_to_token(&code, false).is_none(), "{key:?}");
+                assert!(Modifier::of(&code).is_none(), "{key:?}");
+            }
+        }
+        assert_eq!(CaptureKey::default(), CaptureKey::F9);
+        assert_eq!(serde_json::to_string(&CaptureKey::F9).unwrap(), "\"f9\"");
     }
 
     #[test]

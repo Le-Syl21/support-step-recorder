@@ -486,7 +486,8 @@ impl App {
         };
         self.allowed = Permissions::ask();
         let moment = self.prefs.capture_moment;
-        match Recorder::start(dir, self.progress.clone(), self.lang, moment) {
+        let key = self.prefs.capture_key;
+        match Recorder::start(dir, self.progress.clone(), self.lang, moment, key) {
             Ok(rec) => {
                 self.status = Status::Recording(rec.backend_name());
                 self.recorder = Some(rec);

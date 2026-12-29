@@ -48,5 +48,5 @@ pub use input::{Button, InputBackend, InputEvent};
 pub use model::{Action, ClickPhase, Modifier, Step, StepKind, StepSource, WindowInfo};
 pub use permissions::Permissions;
 pub use progress::Progress;
-pub use recorder::{CaptureMoment, Recorder};
+pub use recorder::{CaptureKey, CaptureMoment, Recorder};
 pub use session::Session;

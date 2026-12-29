@@ -309,7 +309,7 @@ fn step_row(
         None => {
             let icon = if row.is_manual() {
                 Icon::Pencil
-            } else if row.is_click() {
+            } else if row.is_picture() {
                 Icon::Camera
             } else {
                 Icon::Keyboard
@@ -367,7 +367,7 @@ fn step_row(
         }
         _ if row.custom_title().is_some() => row.auto_description(lang),
         Action::Text { content } => format!("\u{201c}{}\u{201d}", steps::shown_text(content)),
-        Action::Click { .. } => row.target().unwrap_or_else(|| {
+        Action::Click { .. } | Action::Screenshot => row.target().unwrap_or_else(|| {
             lang.pick("Fenêtre inconnue", "Unknown window", "Ventana desconocida")
                 .into()
         }),
@@ -1120,6 +1120,18 @@ fn metadata(ui: &mut egui::Ui, row: &StepRow, lang: Lang, grid: Option<usize>) {
                 Icon::Mouse,
                 lang.pick("Position", "Position", "Posición"),
                 pos,
+            ));
+        }
+        Action::Screenshot => {
+            items.push((
+                Icon::Camera,
+                lang.pick("Action", "Action", "Acción"),
+                lang.pick(
+                    "Capture sans clic (touche de capture)",
+                    "Screenshot without a click (capture key)",
+                    "Captura sin clic (tecla de captura)",
+                )
+                .into(),
             ));
         }
         Action::Text { content } => {

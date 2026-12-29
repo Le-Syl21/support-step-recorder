@@ -172,11 +172,27 @@ fn keycode(code: u16) -> Option<Keycode> {
         54 => RShift,
         56 => LAlt,
         57 => Space,
+        59 => F1,
+        60 => F2,
+        61 => F3,
+        62 => F4,
+        63 => F5,
+        64 => F6,
+        65 => F7,
+        66 => F8,
+        67 => F9,
+        68 => F10,
+        87 => F11,
+        88 => F12,
         96 => NumpadEnter,
         97 => RControl,
         100 => RAlt,
+        110 => Insert,
         125 => LMeta,
         126 => RMeta,
+        183 => F13,
+        184 => F14,
+        185 => F15,
         _ => return None,
     })
 }
@@ -215,14 +231,19 @@ mod tests {
         assert_eq!(keycode(KEY_LEFTSHIFT), Some(Keycode::LShift));
         assert_eq!(keycode(28), Some(Keycode::Enter));
         assert_eq!(keycode(57), Some(Keycode::Space));
+        // The capture key and the keys held at a click
+        assert_eq!(keycode(67), Some(Keycode::F9));
+        assert_eq!(keycode(88), Some(Keycode::F12));
+        assert_eq!(keycode(110), Some(Keycode::Insert));
+        assert_eq!(keycode(125), Some(Keycode::LMeta));
     }
 
     #[test]
     fn keycode_rejects_unknown_code() {
         // Un bouton souris n'est pas une touche clavier.
         assert_eq!(keycode(BTN_LEFT), None);
-        // Code non mappé (KEY_F1 = 59, hors table).
-        assert_eq!(keycode(59), None);
+        // Code non mappé (KEY_SYSRQ = 99, hors table).
+        assert_eq!(keycode(99), None);
     }
 
     #[test]
@@ -272,6 +293,6 @@ mod tests {
 
     #[test]
     fn translate_unknown_key_is_none() {
-        assert!(translate(59, 1).is_none());
+        assert!(translate(99, 1).is_none());
     }
 }

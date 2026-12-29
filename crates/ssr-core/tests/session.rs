@@ -235,3 +235,51 @@ fn modifier_keys_are_known_left_and_right() {
     assert_eq!(Modifier::of(&Keycode::A), None);
     assert_eq!(Modifier::of(&Keycode::F9), None);
 }
+
+/// A screenshot asked with the capture key: a step of its own, after the text
+/// typed before it, that a guide keeps and names in the three languages.
+#[test]
+fn a_screenshot_without_a_click_is_a_step() {
+    let dir = unique_dir("screenshot");
+    let mut session = Session::new(&dir, Lang::Fr).unwrap();
+    let window = Some(WindowInfo {
+        title: "Ventes".into(),
+        app_name: "pbidesktop.exe".into(),
+        ..Default::default()
+    });
+    session.record_click(Button::Left, None, Some((1, 2)), window.clone(), None);
+    session.apply_key(KeyToken::Insert("abc".into()));
+    session.record_screenshot(window, Some("step-0002.webp".into()));
+    session.apply_key(KeyToken::Insert("d".into()));
+    session.stop();
+
+    let titles: Vec<_> = session
+        .steps
+        .iter()
+        .map(|s| s.description.as_str())
+        .collect();
+    assert_eq!(
+        titles,
+        [
+            "Clic gauche sur « Ventes » (pbidesktop.exe)",
+            "Saisie « abc » dans « Ventes » (pbidesktop.exe)",
+            "Capture de « Ventes » (pbidesktop.exe)",
+            "Saisie « d » dans « Ventes » (pbidesktop.exe)",
+        ]
+    );
+    let shot = &session.steps[2];
+    assert_eq!(shot.screenshot.as_deref(), Some("step-0002.webp"));
+    assert_eq!(
+        shot.auto_title(Lang::En),
+        "Screenshot of « Ventes » (pbidesktop.exe)"
+    );
+    assert_eq!(
+        shot.auto_title(Lang::Es),
+        "Captura de « Ventes » (pbidesktop.exe)"
+    );
+    let json = serde_json::to_string(shot).unwrap();
+    assert!(json.contains(r#""action":{"type":"screenshot"}"#), "{json}");
+    let back: ssr_core::Step = serde_json::from_str(&json).unwrap();
+    assert!(matches!(back.action, ssr_core::Action::Screenshot));
+    let _ = fs::remove_dir_all(&dir);
+}

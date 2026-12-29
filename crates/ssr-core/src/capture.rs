@@ -197,7 +197,7 @@ impl Screen {
         pos: Option<(i32, i32)>,
     ) -> Option<(Pixels, Option<WindowInfo>)> {
         match self {
-            Screen::Xcap => grab_robust(pos),
+            Screen::Xcap => grab_robust(pos, false),
             #[cfg(target_os = "linux")]
             Screen::Portal(p) => {
                 // Sous Wayland, `pos` est inconnu (evdev) → pas de marqueur ;
@@ -209,6 +209,19 @@ impl Screen {
                     None => Some((Pixels::Rgba(placeholder_image(None, pos)), None)),
                 }
             }
+        }
+    }
+}
+
+impl Screen {
+    /// The window in front as the screen shows it now, with what is over it (a
+    /// tooltip, a menu): for the capture key. Nothing is clicked, so no click
+    /// is marked. `None` when the window in front is our own.
+    pub fn capture_as_shown(&self) -> Option<(Pixels, Option<WindowInfo>)> {
+        match self {
+            Screen::Xcap => grab_robust(None, true),
+            #[cfg(target_os = "linux")]
+            Screen::Portal(_) => self.capture_for_click(None),
         }
     }
 }
@@ -297,8 +310,10 @@ pub(crate) fn guarded<T: Send + 'static>(
 
 /// Capture pour un clic via la chaîne de repli complète. `None` seulement si le
 /// clic vise notre propre fenêtre ; sinon renvoie toujours quelque chose (au pire
-/// un placeholder), pour ne perdre aucune étape.
-fn grab_robust(pos: Option<(i32, i32)>) -> Option<(Pixels, Option<WindowInfo>)> {
+/// un placeholder), pour ne perdre aucune étape. `shown`: as the screen shows
+/// it, for the capture key (see [`Screen::capture_as_shown`]); the native back
+/// ends already work that way, or have nothing better.
+fn grab_robust(pos: Option<(i32, i32)>, shown: bool) -> Option<(Pixels, Option<WindowInfo>)> {
     // Without the permission macOS gives a picture of the desktop alone, and
     // asks the user again at each click: once is enough (see `permissions`).
     if !crate::Permissions::get().screen {
@@ -321,7 +336,11 @@ fn grab_robust(pos: Option<(i32, i32)>) -> Option<(Pixels, Option<WindowInfo>)> 
 
     // 2) xcap : fenêtre active, sinon écran (recadré sur la fenêtre si connue).
     match guarded(&XCAP_GATE, XCAP_TIMEOUT, move || {
-        capture_for_click_xcap(pos)
+        if shown {
+            capture_shown_xcap()
+        } else {
+            capture_for_click_xcap(pos)
+        }
     }) {
         Some(Ok((image, info))) => Some((Pixels::Rgba(image), info)),
         Some(Err(GrabError::OwnWindow)) => None,
@@ -377,12 +396,32 @@ pub fn capture_for_click_xcap(pos: Option<(i32, i32)>) -> Grab {
             return Ok((image, Some(info.clone())));
         }
     }
-    capture_monitor(pos, info)
+    capture_monitor(pos, pos, info)
 }
 
-/// Capture l'écran sous le curseur (ou le premier), recadré sur `win` si connue.
-fn capture_monitor(pos: Option<(i32, i32)>, win: Option<WindowInfo>) -> Grab {
-    let monitor = match pos {
+/// The window in front, cut out of a picture of its screen: what is shown over
+/// it is on the picture, when the picture of a window is that window alone (a
+/// tooltip is another window). No click to mark.
+fn capture_shown_xcap() -> Grab {
+    let window = clicked_window(None).filter(usable_window);
+    if window.as_ref().is_some_and(is_own_window) {
+        return Err(GrabError::OwnWindow);
+    }
+    let info = window.as_ref().map(window_info);
+    let middle = info
+        .as_ref()
+        .map(|w| (w.x + w.width as i32 / 2, w.y + w.height as i32 / 2));
+    capture_monitor(middle, None, info)
+}
+
+/// Capture l'écran qui contient `at` (ou le premier), recadré sur `win` si
+/// connue. `click`: where to draw the mark of a click, if there was one.
+fn capture_monitor(
+    at: Option<(i32, i32)>,
+    click: Option<(i32, i32)>,
+    win: Option<WindowInfo>,
+) -> Grab {
+    let monitor = match at {
         Some((x, y)) => Monitor::from_point(x, y).ok().or_else(first_monitor),
         None => first_monitor(),
     }
@@ -397,7 +436,7 @@ fn capture_monitor(pos: Option<(i32, i32)>, win: Option<WindowInfo>) -> Grab {
         Ok(w) if w > 0 => image.width() as f32 / w as f32,
         _ => 1.0,
     };
-    Ok(compose_fallback(image, origin, scale, win, pos))
+    Ok(compose_fallback(image, origin, scale, win, click))
 }
 
 /// Recadre une capture d'écran sur la fenêtre `win` (si elle y tient) et dessine

@@ -129,6 +129,14 @@ impl Session {
         self.push_step(action, window, screenshot);
     }
 
+    /// A screenshot asked with the capture key (the pending text first, as
+    /// for a click). Nothing was clicked: the text typed next still belongs to
+    /// the window of the last click.
+    pub fn record_screenshot(&mut self, window: Option<WindowInfo>, screenshot: Option<String>) {
+        self.flush_text(window.clone());
+        self.push_step(Action::Screenshot, window, screenshot);
+    }
+
     /// Réserve le prochain nom de fichier de capture.
     pub fn next_screenshot_name(&mut self) -> String {
         self.screenshot_counter += 1;

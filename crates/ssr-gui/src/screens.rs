@@ -3,7 +3,7 @@
 
 use eframe::egui;
 use egui::{Margin, RichText, Stroke};
-use ssr_core::{CaptureMoment, Lang, Permissions};
+use ssr_core::{CaptureKey, CaptureMoment, Lang, Permissions};
 
 use crate::app::{App, Intent, Status};
 use crate::icons::{self, Icon};
@@ -11,14 +11,17 @@ use crate::steps;
 use crate::theme::{self, pal};
 use crate::widgets::{self, Kind};
 
-/// Idle: what the tool does, and one obvious Record button.
+/// Idle: what the tool does, the choices of a recording, and one obvious
+/// Record button.
 pub fn idle(app: &mut App, root: &mut egui::Ui) {
     let lang = app.lang;
     egui::CentralPanel::default().show(root, |ui| {
         let p = pal(ui.ctx());
         egui::ScrollArea::vertical().show(ui, |ui| {
-            let width = ui.available_width().min(590.0);
-            let spare = ui.available_height() - 660.0;
+            // Side by side when there is room: all of it shows without scrolling.
+            let wide = ui.available_width() >= 980.0;
+            let width = ui.available_width().min(if wide { 1060.0 } else { 590.0 });
+            let spare = ui.available_height() - if wide { 500.0 } else { 820.0 };
             ui.add_space((spare / 2.0).clamp(12.0, 120.0));
             ui.vertical_centered(|ui| {
                 ui.set_max_width(width);
@@ -28,116 +31,183 @@ pub fn idle(app: &mut App, root: &mut egui::Ui) {
                         ui.set_width(ui.available_width());
                         // The card reads left-aligned inside the centred column.
                         ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                        recovery(app, ui);
-                        widgets::eyebrow(ui, lang.pick("Nouvel enregistrement", "New recording", "Nueva grabación"));
-                        ui.label(
-                            RichText::new(lang.pick(
-                                "Montrez ce qui se passe, clic par clic",
-                                "Show what happens, click by click",
-                                "Muestra lo que pasa, clic a clic",
-                            ))
-                            .size(theme::SIZE_TITLE)
-                            .strong()
-                            .color(p.text),
-                        );
-                        ui.label(RichText::new(lang.pick(
-                            "Support Step Recorder note chacune de vos actions pour que le support voie exactement ce qui s'est passé.",
-                            "Support Step Recorder notes each of your actions so support can see exactly what happened.",
-                            "Support Step Recorder anota cada una de tus acciones para que el soporte vea exactamente lo que ocurrió.",
-                        )).color(p.text_muted));
-                        ui.add_space(14.0);
-
-                        feature(ui, Icon::Mouse, lang.pick(
-                            "Chaque clic prend une capture de la fenêtre, avec le bouton et la position.",
-                            "Every click takes a screenshot of the window, with the button and the position.",
-                            "Cada clic captura la ventana, con el botón y la posición.",
-                        ));
-                        feature(ui, Icon::Keyboard, lang.pick(
-                            "Le texte tapé entre deux clics est enregistré comme une étape.",
-                            "Text typed between two clicks is recorded as a step.",
-                            "El texto escrito entre dos clics se registra como un paso.",
-                        ));
-                        feature(ui, Icon::Pencil, lang.pick(
-                            "À l'arrêt, vous arrivez dans l'éditeur : renommez, décrivez, réordonnez ou supprimez les étapes, et combinez plusieurs enregistrements.",
-                            "When you stop, you land in the editor: rename, describe, reorder or delete steps, and combine several recordings.",
-                            "Al detener la grabación, llegas al editor: renombra, describe, reordena o elimina pasos, y combina varias grabaciones.",
-                        ));
-                        feature(ui, Icon::Report, lang.pick(
-                            "Enregistrez le projet (.ssrproj) pour le reprendre plus tard, puis exportez un ZIP avec un rapport HTML à envoyer.",
-                            "Save the project (.ssrproj) to pick it up later, then export a ZIP with an HTML report to send.",
-                            "Guarda el proyecto (.ssrproj) para retomarlo más tarde y luego exporta un ZIP con un informe HTML para enviar.",
-                        ));
-
-                        ui.add_space(18.0);
-                        recording_options(app, ui);
-                        ui.add_space(12.0);
-                        if widgets::big_button(
-                            ui,
-                            Kind::Record,
-                            Some(Icon::Record),
-                            lang.pick("Démarrer l'enregistrement", "Start recording", "Iniciar la grabación"),
-                        )
-                        .clicked()
-                        {
-                            app.request(Intent::NewRecording);
-                        }
-                        ui.add_space(10.0);
-                        ui.horizontal_wrapped(|ui| {
-                            if widgets::button(
-                                ui,
-                                Kind::Secondary,
-                                Some(Icon::Folder),
-                                lang.pick("Ouvrir un projet…", "Open project…", "Abrir un proyecto…"),
-                            )
-                            .on_hover_text(lang.pick(
-                                "Reprendre un guide enregistré (.ssrproj).",
-                                "Continue a saved guide (.ssrproj).",
-                                "Retomar una guía guardada (.ssrproj).",
-                            ))
-                            .clicked()
-                            {
-                                app.request(Intent::OpenProject);
+                            recovery(app, ui);
+                            if wide {
+                                let gap = 32.0;
+                                let left = ((ui.available_width() - gap) * 0.43).floor();
+                                // (the two columns and the gap between them are three items)
+                                let between = 2.0 * ui.spacing().item_spacing.x;
+                                let right = ui.available_width() - gap - left - between;
+                                ui.horizontal_top(|ui| {
+                                    ui.vertical(|ui| {
+                                        ui.set_width(left);
+                                        idle_intro(app, ui);
+                                        ui.add_space(12.0);
+                                        idle_note(app, ui);
+                                    });
+                                    ui.add_space(gap);
+                                    ui.vertical(|ui| {
+                                        ui.set_width(right);
+                                        idle_actions(app, ui);
+                                    });
+                                });
+                            } else {
+                                idle_intro(app, ui);
+                                ui.add_space(18.0);
+                                idle_actions(app, ui);
+                                ui.add_space(10.0);
+                                idle_note(app, ui);
                             }
-                            if widgets::button(
-                                ui,
-                                Kind::Secondary,
-                                Some(Icon::Import),
-                                lang.pick("Ouvrir un enregistrement…", "Open recording…", "Abrir una grabación…"),
-                            )
-                            .on_hover_text(lang.pick(
-                                "Éditer un ZIP exporté plus tôt ; l'archive d'origine n'est pas modifiée.",
-                                "Edit a ZIP exported earlier; the original archive is not modified.",
-                                "Editar un ZIP exportado antes; el archivo original no se modifica.",
-                            ))
-                            .clicked()
+                            if let Status::StartFailed(err) | Status::OpenFailed(err) = &app.status
                             {
-                                app.request(Intent::OpenRecording);
+                                ui.add_space(12.0);
+                                banner(
+                                    ui,
+                                    Icon::Warning,
+                                    p.record,
+                                    &format!(
+                                        "{} {err}",
+                                        lang.pick(
+                                            "Impossible :",
+                                            "Could not proceed:",
+                                            "No se pudo continuar:"
+                                        )
+                                    ),
+                                );
                             }
-                        });
-                        ui.add_space(10.0);
-                        ui.label(
-                            RichText::new(lang.pick(
-                                "Les captures restent sur cet ordinateur, dans un dossier privé, jusqu'à ce que vous enregistriez le projet ou exportiez le guide. Sous Wayland, le bureau vous demandera quelle fenêtre ou quel écran partager.",
-                                "Screenshots stay on this computer, in a private folder, until you save the project or export the guide. On Wayland, your desktop will ask which window or screen to share.",
-                                "Las capturas permanecen en este equipo, en una carpeta privada, hasta que guardes el proyecto o exportes la guía. En Wayland, el escritorio te preguntará qué ventana o pantalla compartir.",
-                            ))
-                            .size(theme::SIZE_SMALL)
-                            .color(p.text_faint),
-                        );
-
-
-                        if let Status::StartFailed(err) | Status::OpenFailed(err) = &app.status {
-                            ui.add_space(12.0);
-                            banner(ui, Icon::Warning, p.record, &format!(
-                                "{} {err}",
-                                lang.pick("Impossible :", "Could not proceed:", "No se pudo continuar:")
-                            ));
-                        }
                         });
                     });
             });
         });
     });
+}
+
+/// What the tool does.
+fn idle_intro(app: &App, ui: &mut egui::Ui) {
+    let lang = app.lang;
+    let p = pal(ui.ctx());
+    widgets::eyebrow(
+        ui,
+        lang.pick("Nouvel enregistrement", "New recording", "Nueva grabación"),
+    );
+    ui.label(
+        RichText::new(lang.pick(
+            "Montrez ce qui se passe, clic par clic",
+            "Show what happens, click by click",
+            "Muestra lo que pasa, clic a clic",
+        ))
+        .size(theme::SIZE_TITLE)
+        .strong()
+        .color(p.text),
+    );
+    ui.label(RichText::new(lang.pick(
+        "Support Step Recorder note chacune de vos actions pour que le support voie exactement ce qui s'est passé.",
+        "Support Step Recorder notes each of your actions so support can see exactly what happened.",
+        "Support Step Recorder anota cada una de tus acciones para que el soporte vea exactamente lo que ocurrió.",
+    )).color(p.text_muted));
+    ui.add_space(14.0);
+
+    feature(
+        ui,
+        Icon::Mouse,
+        lang.pick(
+            "Chaque clic prend une capture de la fenêtre, avec le bouton et la position.",
+            "Every click takes a screenshot of the window, with the button and the position.",
+            "Cada clic captura la ventana, con el botón y la posición.",
+        ),
+    );
+    feature(
+        ui,
+        Icon::Keyboard,
+        lang.pick(
+            "Le texte tapé entre deux clics est enregistré comme une étape.",
+            "Text typed between two clicks is recorded as a step.",
+            "El texto escrito entre dos clics se registra como un paso.",
+        ),
+    );
+    feature(ui, Icon::Pencil, lang.pick(
+        "À l'arrêt, vous arrivez dans l'éditeur : renommez, décrivez, réordonnez ou supprimez les étapes, et combinez plusieurs enregistrements.",
+        "When you stop, you land in the editor: rename, describe, reorder or delete steps, and combine several recordings.",
+        "Al detener la grabación, llegas al editor: renombra, describe, reordena o elimina pasos, y combina varias grabaciones.",
+    ));
+    feature(ui, Icon::Report, lang.pick(
+        "Enregistrez le projet (.ssrproj) pour le reprendre plus tard, puis exportez un ZIP avec un rapport HTML à envoyer.",
+        "Save the project (.ssrproj) to pick it up later, then export a ZIP with an HTML report to send.",
+        "Guarda el proyecto (.ssrproj) para retomarlo más tarde y luego exporta un ZIP con un informe HTML para enviar.",
+    ));
+}
+
+/// The choices of a recording, the Record button, and the files to open.
+fn idle_actions(app: &mut App, ui: &mut egui::Ui) {
+    let lang = app.lang;
+    recording_options(app, ui);
+    ui.add_space(12.0);
+    if widgets::big_button(
+        ui,
+        Kind::Record,
+        Some(Icon::Record),
+        lang.pick(
+            "Démarrer l'enregistrement",
+            "Start recording",
+            "Iniciar la grabación",
+        ),
+    )
+    .clicked()
+    {
+        app.request(Intent::NewRecording);
+    }
+    ui.add_space(10.0);
+    ui.horizontal_wrapped(|ui| {
+        if widgets::button(
+            ui,
+            Kind::Secondary,
+            Some(Icon::Folder),
+            lang.pick("Ouvrir un projet…", "Open project…", "Abrir un proyecto…"),
+        )
+        .on_hover_text(lang.pick(
+            "Reprendre un guide enregistré (.ssrproj).",
+            "Continue a saved guide (.ssrproj).",
+            "Retomar una guía guardada (.ssrproj).",
+        ))
+        .clicked()
+        {
+            app.request(Intent::OpenProject);
+        }
+        if widgets::button(
+            ui,
+            Kind::Secondary,
+            Some(Icon::Import),
+            lang.pick(
+                "Ouvrir un enregistrement…",
+                "Open recording…",
+                "Abrir una grabación…",
+            ),
+        )
+        .on_hover_text(lang.pick(
+            "Éditer un ZIP exporté plus tôt ; l'archive d'origine n'est pas modifiée.",
+            "Edit a ZIP exported earlier; the original archive is not modified.",
+            "Editar un ZIP exportado antes; el archivo original no se modifica.",
+        ))
+        .clicked()
+        {
+            app.request(Intent::OpenRecording);
+        }
+    });
+}
+
+/// Where the screenshots go.
+fn idle_note(app: &App, ui: &mut egui::Ui) {
+    let lang = app.lang;
+    let p = pal(ui.ctx());
+    ui.label(
+        RichText::new(lang.pick(
+            "Les captures restent sur cet ordinateur, dans un dossier privé, jusqu'à ce que vous enregistriez le projet ou exportiez le guide. Sous Wayland, le bureau vous demandera quelle fenêtre ou quel écran partager.",
+            "Screenshots stay on this computer, in a private folder, until you save the project or export the guide. On Wayland, your desktop will ask which window or screen to share.",
+            "Las capturas permanecen en este equipo, en una carpeta privada, hasta que guardes el proyecto o exportes la guía. En Wayland, el escritorio te preguntará qué ventana o pantalla compartir.",
+        ))
+        .size(theme::SIZE_SMALL)
+        .color(p.text_faint),
+    );
 }
 
 /// What a recording does with each click: shown wherever one can start, the
@@ -173,7 +243,76 @@ pub fn recording_options(app: &mut App, ui: &mut egui::Ui) {
                 )
                 .wrap(),
             );
+
+            ui.add_space(12.0);
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new(lang.pick(
+                        "Touche pour capturer sans cliquer :",
+                        "Key to take a screenshot without a click:",
+                        "Tecla para capturar sin hacer clic:",
+                    ))
+                    .size(theme::SIZE_BODY + 1.0)
+                    .strong()
+                    .color(p.text),
+                );
+                capture_key(app, ui);
+            });
+            ui.add_space(4.0);
+            ui.add(
+                egui::Label::new(
+                    RichText::new(key_help(app.prefs.capture_key, lang))
+                        .size(theme::SIZE_BODY)
+                        .color(p.text),
+                )
+                .wrap(),
+            );
         });
+}
+
+/// The name of a capture key, "None" for none.
+fn key_name(key: CaptureKey, lang: Lang) -> &'static str {
+    key.label(lang)
+        .unwrap_or(lang.pick("Aucune", "None", "Ninguna"))
+}
+
+/// The key that takes a screenshot without a click.
+fn capture_key(app: &mut App, ui: &mut egui::Ui) {
+    let lang = app.lang;
+    egui::ComboBox::from_id_salt("capture_key")
+        .width(84.0)
+        .selected_text(RichText::new(key_name(app.prefs.capture_key, lang)).strong())
+        .show_ui(ui, |ui| {
+            for key in CaptureKey::ALL {
+                ui.selectable_value(&mut app.prefs.capture_key, key, key_name(key, lang));
+            }
+        });
+}
+
+/// What the capture key is for, and what to know before choosing another.
+fn key_help(key: CaptureKey, lang: Lang) -> String {
+    let Some(name) = key.label(lang) else {
+        return lang
+            .pick(
+                "Aucune touche : seuls les clics prennent des captures.",
+                "No key: only the clicks take screenshots.",
+                "Ninguna tecla: solo los clics toman capturas.",
+            )
+            .to_owned();
+    };
+    let mut text = match lang {
+        Lang::Fr => format!("Pendant l'enregistrement, {name} ajoute une capture comme étape, sans cliquer : une infobulle affichée au survol, ou la page où un clic vous a mené. L'application au premier plan reçoit aussi cette touche : prenez-en une qu'elle n'utilise pas."),
+        Lang::En => format!("While recording, {name} adds a screenshot as a step, without a click: a tooltip shown on hover, or the page a click led to. The application in front gets this key too: pick one it does not use."),
+        Lang::Es => format!("Durante la grabación, {name} añade una captura como paso, sin hacer clic: un mensaje emergente al pasar el ratón, o la página a la que lleva un clic. La aplicación en primer plano también recibe esta tecla: elige una que no use."),
+    };
+    if cfg!(target_os = "macos") && key != CaptureKey::Insert {
+        text += lang.pick(
+            " Sur un portable Mac, tenez aussi fn.",
+            " On a Mac laptop, hold fn too.",
+            " En un portátil Mac, mantén también fn.",
+        );
+    }
+    text
 }
 
 /// When a click takes its screenshot.
@@ -405,6 +544,7 @@ pub fn recording_banner(app: &mut App, root: &mut egui::Ui) {
         .unwrap_or((0, 0));
     let backend = app.backend_name().unwrap_or("");
     let moment = app.prefs.capture_moment;
+    let key = app.prefs.capture_key;
 
     egui::Panel::top("stage_band")
         .frame(
@@ -434,6 +574,14 @@ pub fn recording_banner(app: &mut App, root: &mut egui::Ui) {
                     );
                     chip(ui, Icon::Mouse, moment_in_use(moment, lang))
                         .on_hover_text(moment_help(moment, lang));
+                    if let Some(name) = key.label(lang) {
+                        let text = match lang {
+                            Lang::Fr => format!("{name} : capture sans clic"),
+                            Lang::En => format!("{name}: screenshot without a click"),
+                            Lang::Es => format!("{name}: captura sin clic"),
+                        };
+                        chip(ui, Icon::Camera, &text).on_hover_text(key_help(key, lang));
+                    }
                     ui.add(
                         egui::Label::new(
                             RichText::new(lang.pick(

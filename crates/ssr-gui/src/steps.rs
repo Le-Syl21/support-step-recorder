@@ -83,8 +83,10 @@ impl StepRow {
             .filter(|t| !t.trim().is_empty())
     }
 
-    pub fn is_click(&self) -> bool {
-        matches!(self.action, Action::Click { .. })
+    /// A click or a screenshot asked with the capture key: a step made of a
+    /// picture, not of typed text.
+    pub fn is_picture(&self) -> bool {
+        matches!(self.action, Action::Click { .. } | Action::Screenshot)
     }
 
     pub fn is_manual(&self) -> bool {
@@ -109,6 +111,9 @@ impl StepRow {
                 modifiers,
                 ..
             } => click_title(*button, modifiers, *phase, lang),
+            Action::Screenshot => lang
+                .pick("Capture d'écran", "Screenshot", "Captura de pantalla")
+                .to_string(),
             Action::Text { .. } => lang
                 .pick("Saisie au clavier", "Typing", "Escritura con el teclado")
                 .to_string(),

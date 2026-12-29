@@ -10,7 +10,7 @@
 use egui::ThemePreference;
 use serde::{Deserialize, Serialize};
 use ssr_core::export::{ExportFormat, ExportOptions};
-use ssr_core::{CaptureMoment, Lang};
+use ssr_core::{CaptureKey, CaptureMoment, Lang};
 
 use crate::theme;
 
@@ -29,6 +29,8 @@ pub struct Prefs {
     pub privacy_ack: bool,
     /// When a click takes its screenshot.
     pub capture_moment: CaptureMoment,
+    /// The key that takes a screenshot without a click, during a recording.
+    pub capture_key: CaptureKey,
     /// Folder of the last project / recording / export picked.
     pub last_dir: Option<String>,
     /// Format of the last export ("zip", "pdf", "docx", "pptx", "markdown"):
@@ -46,6 +48,7 @@ impl Default for Prefs {
             lang: None,
             privacy_ack: false,
             capture_moment: CaptureMoment::default(),
+            capture_key: CaptureKey::default(),
             last_dir: None,
             export_format: None,
             export_options: ExportOptions::default(),

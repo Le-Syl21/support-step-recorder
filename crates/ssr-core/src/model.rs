@@ -107,6 +107,9 @@ pub enum Action {
     },
     /// Texte saisi au clavier (agrégé entre deux clics).
     Text { content: String },
+    /// A screenshot asked with the capture key, nothing clicked: a tooltip
+    /// shown on hover, or the page a click led to.
+    Screenshot,
 }
 
 /// Origine d'une étape : capturée par l'enregistreur, ou rédigée à la main
@@ -266,6 +269,11 @@ impl Step {
                     Lang::Es => format!("{click} en {target}"),
                 }
             }
+            Action::Screenshot => match lang {
+                Lang::Fr => format!("Capture de {target}"),
+                Lang::En => format!("Screenshot of {target}"),
+                Lang::Es => format!("Captura de {target}"),
+            },
             Action::Text { content } => {
                 let shown = content.replace('\n', "⏎");
                 match lang {
