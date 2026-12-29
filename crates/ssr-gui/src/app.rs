@@ -287,6 +287,8 @@ pub struct App {
     pub export_options_open: bool,
     /// Shows the keyboard-capture notice before the first recording.
     pub privacy_prompt: bool,
+    /// "New recording" was asked from an open guide: its choices are shown first.
+    pub new_recording_prompt: bool,
     /// Warnings to show (images that could not be imported…).
     pub notice: Option<(String, Vec<String>)>,
     /// The window may close (unsaved work was dealt with).
@@ -334,6 +336,7 @@ impl App {
             recoverable: workspace::scan_abandoned(&workspace::workspaces_root()),
             export_options_open: false,
             privacy_prompt: false,
+            new_recording_prompt: false,
             notice: None,
             allow_close: false,
             lang: prefs.lang(),
@@ -1375,6 +1378,7 @@ impl App {
             || self.export_options_open
             || self.about.open
             || self.privacy_prompt
+            || self.new_recording_prompt
             || self.notice.is_some()
             || self.is_busy()
             || self.enlarged.is_some()
@@ -1565,6 +1569,7 @@ impl eframe::App for App {
         dialogs::enlarged(self, &ctx);
         crate::image_editor::show(self, &ctx);
         dialogs::unsaved_changes(self, &ctx);
+        dialogs::new_recording(self, &ctx);
         dialogs::privacy(self, &ctx);
         dialogs::guide_info(self, &ctx);
         dialogs::export_options(self, &ctx);

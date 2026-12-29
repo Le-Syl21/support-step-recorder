@@ -204,6 +204,67 @@ pub fn privacy(app: &mut App, ctx: &egui::Context) {
 }
 
 /// The guide's title and introduction.
+/// "New recording" from an open guide: the start screen is not there to show
+/// when a click takes its screenshot, so this does, before anything starts.
+pub fn new_recording(app: &mut App, ctx: &egui::Context) {
+    if !app.new_recording_prompt {
+        return;
+    }
+    let lang = app.lang;
+    let p = pal(ctx);
+    let mut choice = 0;
+    let modal = egui::Modal::new(Id::unique("new_recording"))
+        .frame(card_frame(ctx).inner_margin(Margin::same(22)))
+        .show(ctx, |ui| {
+            ui.set_width(520.0);
+            ui.label(
+                RichText::new(lang.pick(
+                    "Nouvel enregistrement",
+                    "New recording",
+                    "Nueva grabación",
+                ))
+                .size(18.0)
+                .strong()
+                .color(p.text),
+            );
+            ui.add_space(10.0);
+            crate::screens::recording_options(app, ui);
+            ui.add_space(14.0);
+            ui.horizontal_wrapped(|ui| {
+                if widgets::button(
+                    ui,
+                    Kind::Record,
+                    Some(Icon::Record),
+                    lang.pick(
+                        "Démarrer l'enregistrement",
+                        "Start recording",
+                        "Iniciar la grabación",
+                    ),
+                )
+                .clicked()
+                {
+                    choice = 1;
+                }
+                if widgets::button(
+                    ui,
+                    Kind::Ghost,
+                    None,
+                    lang.pick("Annuler", "Cancel", "Cancelar"),
+                )
+                .clicked()
+                {
+                    choice = 2;
+                }
+            });
+        });
+    if choice == 1 {
+        app.new_recording_prompt = false;
+        app.request(Intent::NewRecording);
+    } else if choice == 2 || modal.should_close() {
+        app.new_recording_prompt = false;
+    }
+}
+
 pub fn guide_info(app: &mut App, ctx: &egui::Context) {
     let Some((mut title, mut intro)) = app.guide_info.take() else {
         return;

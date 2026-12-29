@@ -18,7 +18,7 @@ pub fn idle(app: &mut App, root: &mut egui::Ui) {
         let p = pal(ui.ctx());
         egui::ScrollArea::vertical().show(ui, |ui| {
             let width = ui.available_width().min(590.0);
-            let spare = ui.available_height() - 540.0;
+            let spare = ui.available_height() - 660.0;
             ui.add_space((spare / 2.0).clamp(12.0, 120.0));
             ui.vertical_centered(|ui| {
                 ui.set_max_width(width);
@@ -69,26 +69,19 @@ pub fn idle(app: &mut App, root: &mut egui::Ui) {
                         ));
 
                         ui.add_space(18.0);
-                        ui.horizontal_wrapped(|ui| {
-                            if widgets::big_button(
-                                ui,
-                                Kind::Record,
-                                Some(Icon::Record),
-                                lang.pick("Démarrer l'enregistrement", "Start recording", "Iniciar la grabación"),
-                            )
-                            .clicked()
-                            {
-                                app.request(Intent::NewRecording);
-                            }
-                            capture_moment(app, ui);
-                        });
-                        ui.add_space(4.0);
-                        ui.label(
-                            RichText::new(moment_help(app.prefs.capture_moment, lang))
-                                .size(theme::SIZE_SMALL)
-                                .color(p.text_muted),
-                        );
-                        ui.add_space(8.0);
+                        recording_options(app, ui);
+                        ui.add_space(12.0);
+                        if widgets::big_button(
+                            ui,
+                            Kind::Record,
+                            Some(Icon::Record),
+                            lang.pick("Démarrer l'enregistrement", "Start recording", "Iniciar la grabación"),
+                        )
+                        .clicked()
+                        {
+                            app.request(Intent::NewRecording);
+                        }
+                        ui.add_space(10.0);
                         ui.horizontal_wrapped(|ui| {
                             if widgets::button(
                                 ui,
@@ -147,7 +140,43 @@ pub fn idle(app: &mut App, root: &mut egui::Ui) {
     });
 }
 
-/// When a click takes its screenshot, next to the Record button.
+/// What a recording does with each click: shown wherever one can start, the
+/// start screen and the dialog of a new recording from an open guide.
+pub fn recording_options(app: &mut App, ui: &mut egui::Ui) {
+    let lang = app.lang;
+    let p = pal(ui.ctx());
+    egui::Frame::new()
+        .fill(p.tint(p.accent, 16))
+        .stroke(Stroke::new(1.0, p.tint(p.accent, 70)))
+        .corner_radius(egui::CornerRadius::same(theme::RADIUS_SMALL))
+        .inner_margin(Margin::symmetric(14, 12))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(
+                RichText::new(lang.pick(
+                    "Quand prendre la capture d'un clic ?",
+                    "When does a click take its screenshot?",
+                    "¿Cuándo se captura un clic?",
+                ))
+                .size(theme::SIZE_BODY + 1.0)
+                .strong()
+                .color(p.text),
+            );
+            ui.add_space(6.0);
+            capture_moment(app, ui);
+            ui.add_space(8.0);
+            ui.add(
+                egui::Label::new(
+                    RichText::new(moment_help(app.prefs.capture_moment, lang))
+                        .size(theme::SIZE_BODY)
+                        .color(p.text),
+                )
+                .wrap(),
+            );
+        });
+}
+
+/// When a click takes its screenshot.
 fn capture_moment(app: &mut App, ui: &mut egui::Ui) {
     let lang = app.lang;
     let segs = CaptureMoment::ALL.map(|moment| {
@@ -188,8 +217,29 @@ fn capture_moment(app: &mut App, ui: &mut egui::Ui) {
         .iter()
         .position(|m| *m == current)
         .unwrap_or(0);
-    if let Some(i) = widgets::segmented(ui, &segs, selected) {
+    if let Some(i) = widgets::segmented_big(ui, &segs, selected) {
         app.prefs.capture_moment = CaptureMoment::ALL[i];
+    }
+}
+
+/// The choice in use, as the banner of a recording says it.
+fn moment_in_use(moment: CaptureMoment, lang: Lang) -> &'static str {
+    match moment {
+        CaptureMoment::Press => lang.pick(
+            "Capture à l'appui",
+            "Screenshot on press",
+            "Captura al pulsar",
+        ),
+        CaptureMoment::Release => lang.pick(
+            "Capture au relâchement",
+            "Screenshot on release",
+            "Captura al soltar",
+        ),
+        CaptureMoment::Both => lang.pick(
+            "Capture à l'appui et au relâchement",
+            "Screenshot on press and on release",
+            "Captura al pulsar y al soltar",
+        ),
     }
 }
 
@@ -354,6 +404,7 @@ pub fn recording_banner(app: &mut App, root: &mut egui::Ui) {
         })
         .unwrap_or((0, 0));
     let backend = app.backend_name().unwrap_or("");
+    let moment = app.prefs.capture_moment;
 
     egui::Panel::top("stage_band")
         .frame(
@@ -381,6 +432,8 @@ pub fn recording_banner(app: &mut App, root: &mut egui::Ui) {
                         &count.to_string(),
                         lang.pick("Étapes", "Steps", "Pasos"),
                     );
+                    chip(ui, Icon::Mouse, moment_in_use(moment, lang))
+                        .on_hover_text(moment_help(moment, lang));
                     ui.add(
                         egui::Label::new(
                             RichText::new(lang.pick(
@@ -421,6 +474,26 @@ pub fn recording_banner(app: &mut App, root: &mut egui::Ui) {
                 );
             }
         });
+}
+
+/// A fact about the recording in progress, as easy to read as the rest.
+fn chip(ui: &mut egui::Ui, icon: Icon, text: &str) -> egui::Response {
+    let p = pal(ui.ctx());
+    let response = egui::Frame::new()
+        .fill(p.surface)
+        .stroke(Stroke::new(1.0, p.border))
+        .corner_radius(egui::CornerRadius::same(theme::RADIUS_SMALL))
+        .inner_margin(Margin::symmetric(9, 4))
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 6.0;
+                icons::icon(ui, icon, 15.0, p.text);
+                ui.label(RichText::new(text).size(theme::SIZE_BODY).color(p.text));
+            });
+        })
+        .response;
+    ui.add_space(6.0);
+    response
 }
 
 /// A figure with its icon and a caption in a tooltip.
@@ -770,7 +843,8 @@ pub fn review_header(app: &mut App, root: &mut egui::Ui) {
                     Some((d.metadata().title.clone(), d.metadata().description.clone()));
             }
         }
-        Some(Act::New) => app.request(Intent::NewRecording),
+        // The guide hides the start screen: the choices of a recording are asked here
+        Some(Act::New) => app.new_recording_prompt = true,
         Some(Act::OpenProject) => app.request(Intent::OpenProject),
         Some(Act::OpenRecording) => app.request(Intent::OpenRecording),
         Some(Act::Close) => app.request(Intent::CloseGuide),

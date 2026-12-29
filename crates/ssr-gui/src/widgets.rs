@@ -138,9 +138,26 @@ pub struct Seg<'a> {
 
 /// A row of mutually exclusive choices; returns the index clicked, if any.
 pub fn segmented(ui: &mut Ui, segs: &[Seg<'_>], selected: usize) -> Option<usize> {
+    draw_segmented(ui, segs, selected, false)
+}
+
+/// The same for a choice to make before acting: larger labels, and the
+/// selected one filled with the accent, so that it is read at a glance.
+pub fn segmented_big(ui: &mut Ui, segs: &[Seg<'_>], selected: usize) -> Option<usize> {
+    draw_segmented(ui, segs, selected, true)
+}
+
+fn draw_segmented(ui: &mut Ui, segs: &[Seg<'_>], selected: usize, big: bool) -> Option<usize> {
     let p = pal(ui.ctx());
-    let h = ui.spacing().interact_size.y;
-    let font = FontId::proportional(theme::SIZE_SMALL + 0.5);
+    let (h, font, pad) = if big {
+        (36.0, FontId::proportional(theme::SIZE_BODY + 1.0), 30.0)
+    } else {
+        (
+            ui.spacing().interact_size.y,
+            FontId::proportional(theme::SIZE_SMALL + 0.5),
+            20.0,
+        )
+    };
     let widths: Vec<f32> = segs
         .iter()
         .map(|s| {
@@ -153,7 +170,7 @@ pub fn segmented(ui: &mut Ui, segs: &[Seg<'_>], selected: usize) -> Option<usize
             match (s.icon, s.label) {
                 (Some(_), Some(_)) => 14.0 + 6.0 + text_w + 18.0,
                 (Some(_), None) => h,
-                _ => text_w + 20.0,
+                _ => text_w + pad,
             }
         })
         .collect();
@@ -178,7 +195,9 @@ pub fn segmented(ui: &mut Ui, segs: &[Seg<'_>], selected: usize) -> Option<usize
         let is_sel = i == selected;
         resp.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, is_sel, seg.tip));
         let painter = ui.painter();
-        if is_sel {
+        if is_sel && big {
+            painter.rect_filled(r, CornerRadius::same(theme::RADIUS_SMALL - 2), p.accent);
+        } else if is_sel {
             painter.rect(
                 r,
                 CornerRadius::same(theme::RADIUS_SMALL - 2),
@@ -193,7 +212,12 @@ pub fn segmented(ui: &mut Ui, segs: &[Seg<'_>], selected: usize) -> Option<usize
                 p.tint(p.accent, 24),
             );
         }
-        let color = if is_sel { p.accent_text } else { p.text_muted };
+        let color = match (is_sel, big) {
+            (true, true) => p.on_accent,
+            (true, false) => p.accent_text,
+            (false, true) => p.text,
+            (false, false) => p.text_muted,
+        };
         let label_galley = seg
             .label
             .map(|l| painter.layout_no_wrap(l.to_owned(), font.clone(), color));
