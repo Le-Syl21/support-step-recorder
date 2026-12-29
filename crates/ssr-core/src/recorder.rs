@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
 use crate::capture::Screen;
+use crate::hotkey::TakenKey;
 use crate::i18n::Lang;
 use crate::input::{self, Button, InputEvent, InputHandle, Keycode};
 use crate::model::{ClickPhase, Modifier, WindowInfo};
@@ -46,13 +47,16 @@ impl CaptureMoment {
 /// The key that adds a screenshot as a step during a recording, without a
 /// click: for a tooltip shown on hover, or the page a click leads to.
 ///
-/// The key is read, not taken: the application in front gets it too. F9 is the
-/// default on every system because it is the function key that does the least
-/// there: F1 opens the help, F2 renames, F3 and F7 search or check, F4 repeats
-/// or closes, F5 reloads, F6 and F10 move the focus (and the tooltip is gone),
-/// F8 starts a selection mode in Office, F11 goes full screen, F12 opens the
-/// developer tools or "Save as". F9 recalculates a spreadsheet, and that is
-/// about all. On a Mac laptop it is typed with fn, as any function key.
+/// On Windows the key is kept from the application in front while the
+/// recording lasts (see [`crate::hotkey`]): one that gets a key closes its
+/// tooltip. Elsewhere the key is read, not taken, and the application gets it
+/// too. F9 is the default on every system because it is the function key that
+/// does the least there: F1 opens the help, F2 renames, F3 and F7 search or
+/// check, F4 repeats or closes, F5 reloads, F6 and F10 move the focus (and the
+/// tooltip is gone), F8 starts a selection mode in Office, F11 goes full
+/// screen, F12 opens the developer tools or "Save as". F9 recalculates a
+/// spreadsheet, and that is about all. On a Mac laptop it is typed with fn, as
+/// any function key.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CaptureKey {
@@ -142,6 +146,30 @@ impl CaptureKey {
             Self::Insert => Keycode::Insert,
         })
     }
+
+    /// The key as Windows numbers it (its virtual-key code), to keep it from
+    /// the application in front.
+    fn virtual_key(self) -> Option<u32> {
+        Some(match self {
+            Self::Off => return None,
+            Self::F1 => 0x70,
+            Self::F2 => 0x71,
+            Self::F3 => 0x72,
+            Self::F4 => 0x73,
+            Self::F5 => 0x74,
+            Self::F6 => 0x75,
+            Self::F7 => 0x76,
+            Self::F8 => 0x77,
+            Self::F9 => 0x78,
+            Self::F10 => 0x79,
+            Self::F11 => 0x7A,
+            Self::F12 => 0x7B,
+            Self::F13 => 0x7C,
+            Self::F14 => 0x7D,
+            Self::F15 => 0x7E,
+            Self::Insert => 0x2D,
+        })
+    }
 }
 
 /// Poignée d'enregistrement : tant qu'elle vit, les événements sont capturés.
@@ -151,6 +179,8 @@ pub struct Recorder {
     backend_name: &'static str,
     // `None` après stop()/drop : sa destruction arrête le backend et ferme le canal.
     input: Option<InputHandle>,
+    /// The capture key, kept from the application in front (Windows).
+    taken_key: Option<TakenKey>,
     consumer: Option<JoinHandle<()>>,
     // File d'écriture asynchrone. Détruite APRÈS le consumer (cf. `shutdown`)
     // pour drainer les captures encore en attente d'encodage.
@@ -185,6 +215,9 @@ impl Recorder {
 
         let (tx, rx) = channel::<InputEvent>();
         let input = backend.start(tx, lang)?;
+        // The application in front closes its tooltip if it gets the key. When
+        // another program has it as its own hot key, it is read all the same.
+        let taken_key = key.virtual_key().and_then(TakenKey::take);
 
         let consumer = {
             let clicks = Clicks {
@@ -207,6 +240,7 @@ impl Recorder {
             session,
             backend_name,
             input: Some(input),
+            taken_key,
             consumer: Some(consumer),
             writer: Some(writer),
         })
@@ -232,6 +266,8 @@ impl Recorder {
     }
 
     fn shutdown(&mut self) {
+        // The applications get the capture key again.
+        self.taken_key = None;
         // Détruire la poignée ferme le canal -> le consumer sort de sa boucle.
         self.input = None;
         if let Some(c) = self.consumer.take() {
@@ -518,6 +554,16 @@ mod tests {
         }
         assert_eq!(CaptureKey::default(), CaptureKey::F9);
         assert_eq!(serde_json::to_string(&CaptureKey::F9).unwrap(), "\"f9\"");
+    }
+
+    /// The numbers Windows gives the keys: VK_F1 to VK_F15, VK_INSERT.
+    #[test]
+    fn every_capture_key_has_its_number_for_windows() {
+        let numbers: Vec<_> = CaptureKey::ALL.map(CaptureKey::virtual_key).into();
+        let mut expected = vec![None];
+        expected.extend((0x70..=0x7E).map(Some));
+        expected.push(Some(0x2D));
+        assert_eq!(numbers, expected);
     }
 
     #[test]

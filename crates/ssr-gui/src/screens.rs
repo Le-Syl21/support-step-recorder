@@ -301,9 +301,24 @@ fn key_help(key: CaptureKey, lang: Lang) -> String {
             .to_owned();
     };
     let mut text = match lang {
-        Lang::Fr => format!("Pendant l'enregistrement, {name} ajoute une capture comme étape, sans cliquer : une infobulle affichée au survol, ou la page où un clic vous a mené. L'application au premier plan reçoit aussi cette touche : prenez-en une qu'elle n'utilise pas."),
-        Lang::En => format!("While recording, {name} adds a screenshot as a step, without a click: a tooltip shown on hover, or the page a click led to. The application in front gets this key too: pick one it does not use."),
-        Lang::Es => format!("Durante la grabación, {name} añade una captura como paso, sin hacer clic: un mensaje emergente al pasar el ratón, o la página a la que lleva un clic. La aplicación en primer plano también recibe esta tecla: elige una que no use."),
+        Lang::Fr => format!("Pendant l'enregistrement, {name} ajoute une capture comme étape, sans cliquer : une infobulle affichée au survol, ou la page où un clic vous a mené."),
+        Lang::En => format!("While recording, {name} adds a screenshot as a step, without a click: a tooltip shown on hover, or the page a click led to."),
+        Lang::Es => format!("Durante la grabación, {name} añade una captura como paso, sin hacer clic: un mensaje emergente al pasar el ratón, o la página a la que lleva un clic."),
+    };
+    // Windows keeps the key from the application in front, which would close
+    // its tooltip (see `ssr_core::hotkey`); elsewhere it is only read.
+    text += if cfg!(target_os = "windows") {
+        lang.pick(
+            " Tant que l'enregistrement dure, l'application au premier plan ne reçoit pas cette touche.",
+            " As long as the recording lasts, the application in front does not get this key.",
+            " Mientras dura la grabación, la aplicación en primer plano no recibe esta tecla.",
+        )
+    } else {
+        lang.pick(
+            " L'application au premier plan reçoit aussi cette touche : prenez-en une qu'elle n'utilise pas.",
+            " The application in front gets this key too: pick one it does not use.",
+            " La aplicación en primer plano también recibe esta tecla: elige una que no use.",
+        )
     };
     if cfg!(target_os = "macos") && key != CaptureKey::Insert {
         text += lang.pick(

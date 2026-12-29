@@ -44,10 +44,12 @@ locale, and changed at the top of the window).
 - **Capture key**: a key takes a screenshot without a click and adds it as a
   step, to show a tooltip that comes when the pointer rests on something, or
   the page a click led to. It is **F9** unless you choose another function key,
-  Insert, or none, where a recording starts. The key is read, not taken: the
-  application in front gets it too, and F9 is the function key applications do
-  the least with (F1 opens help, F5 reloads, F10 opens the menus, F11 goes full
-  screen, F12 opens the browser's tools). On Windows and X11 the picture is cut
+  Insert, or none, where a recording starts. On Windows the application in
+  front does not get the key while the recording lasts, so its tooltip stays
+  open; on macOS and Linux the key is read, not taken, and the application gets
+  it too. F9 is the function key applications do the least with (F1 opens help,
+  F5 reloads, F10 opens the menus, F11 goes full screen, F12 opens the
+  browser's tools). On Windows and X11 the picture is cut
   out of the screen, so what is over the window is in it; on macOS it is the
   window alone.
 - **Wayland-native**: screen capture via `xdg-desktop-portal` + **PipeWire**
@@ -212,9 +214,11 @@ la langue du système, modifiable en haut de la fenêtre).
   comme étape, pour montrer une infobulle qui apparaît quand le pointeur s'arrête
   sur un élément, ou la page à laquelle un clic a mené. C'est **F9**, sauf si vous
   choisissez une autre touche de fonction, Inser, ou aucune, là où un
-  enregistrement démarre. La touche est lue, pas retenue : l'application au
-  premier plan la reçoit aussi, et F9 est la touche de fonction dont les
-  applications se servent le moins (F1 ouvre l'aide, F5 recharge, F10 ouvre les
+  enregistrement démarre. Sous Windows, l'application au premier plan ne reçoit
+  pas la touche tant que l'enregistrement dure, donc son infobulle reste
+  affichée ; sous macOS et Linux la touche est lue, pas retenue, et l'application
+  la reçoit aussi. F9 est la touche de fonction dont les applications se servent
+  le moins (F1 ouvre l'aide, F5 recharge, F10 ouvre les
   menus, F11 passe en plein écran, F12 ouvre les outils du navigateur). Sous
   Windows et X11, l'image est découpée dans l'écran, donc ce qui recouvre la
   fenêtre y figure ; sous macOS, c'est la fenêtre seule.

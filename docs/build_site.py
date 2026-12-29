@@ -435,8 +435,9 @@ Ctrl, Shift, Alt and the Windows key are noted; on a Mac, Command and Option as 
 <li id="without-a-click"><strong>The capture key</strong> (F9 unless you chose another one, from version 0.9.0 on) adds a
 step with a screenshot of the window in front, without a click and without a red ring. Use it for what a click cannot
 show: a tooltip that comes when the pointer rests on something, or the page a click led to once it has loaded.
-<code>ssr</code> reads the key and does not take it: the application in front receives it too. F9 is the default
-because applications do the least with it (F1 opens help, F5 reloads a page, F10 opens the menus, F11 goes full screen,
+On Windows the application in front does not receive the key while the recording lasts, so its tooltip stays open. On
+macOS and Linux <code>ssr</code> reads the key and does not take it: the application in front receives it too. F9 is
+the default because applications do the least with it (F1 opens help, F5 reloads a page, F10 opens the menus, F11 goes full screen,
 F12 opens the browser's tools); choose another key if yours uses F9. On a Mac laptop, hold <strong>fn</strong> as well.
 On Windows and X11 the picture is cut out of the screen, so a tooltip over the window is in it; on macOS it is the
 window alone.</li>
@@ -577,8 +578,9 @@ gauche sur…</em>. Ctrl, Maj, Alt et la touche Windows sont notées ; sur un Ma
 <li id="without-a-click"><strong>La touche de capture</strong> (F9, sauf si vous en avez choisi une autre, à partir de la
 version 0.9.0) ajoute une étape avec une capture de la fenêtre au premier plan, sans clic et sans cercle rouge.
 Servez-vous-en pour ce qu'un clic ne peut pas montrer : une infobulle qui apparaît quand le pointeur s'arrête sur un
-élément, ou la page à laquelle un clic a mené, une fois chargée. <code>ssr</code> lit la touche sans la retenir :
-l'application au premier plan la reçoit aussi. F9 est le choix par défaut parce que c'est la touche dont les
+élément, ou la page à laquelle un clic a mené, une fois chargée. Sous Windows, l'application au premier plan ne reçoit
+pas la touche tant que l'enregistrement dure, donc son infobulle reste affichée. Sous macOS et Linux, <code>ssr</code>
+lit la touche sans la retenir : l'application au premier plan la reçoit aussi. F9 est le choix par défaut parce que c'est la touche dont les
 applications se servent le moins (F1 ouvre l'aide, F5 recharge une page, F10 ouvre les menus, F11 passe en plein
 écran, F12 ouvre les outils du navigateur) ; choisissez-en une autre si la vôtre utilise F9. Sur un Mac portable,
 tenez aussi <strong>fn</strong>. Sous Windows et X11, l'image est découpée dans l'écran, donc une infobulle qui

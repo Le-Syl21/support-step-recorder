@@ -22,6 +22,7 @@ pub mod capture_windows;
 pub mod docx;
 pub mod editor;
 pub mod export;
+pub mod hotkey;
 pub mod i18n;
 pub mod image_edit;
 pub mod import;
