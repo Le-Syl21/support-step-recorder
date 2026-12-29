@@ -806,7 +806,7 @@ pub fn review_header(app: &mut App, root: &mut egui::Ui) {
                             "Para compartir: ZIP (informe HTML), PDF, Word, PowerPoint o Markdown. Ctrl+E repite el último formato. No reemplaza el guardado del proyecto.",
                         ));
                         egui::Popup::menu(&export).show(|ui| {
-                            use ssr_core::export::ExportFormat;
+                            use ssr_core::export::{ExportFormat, SlideText};
                             let item = |ui: &mut egui::Ui, f: ExportFormat, label: &str, hint: &str| {
                                 if ui.button(label).on_hover_text(hint).clicked() {
                                     act.set(Some(Act::Export(f)));
@@ -847,11 +847,23 @@ pub fn review_header(app: &mut App, root: &mut egui::Ui) {
                                 ui,
                                 ExportFormat::PowerPoint,
                                 lang.pick("PowerPoint…", "PowerPoint…", "PowerPoint…"),
-                                lang.pick(
-                                    "Une capture par diapositive ; les titres et les consignes sont dans les notes de l'orateur.",
-                                    "One screenshot per slide; the titles and the instructions are in the speaker notes.",
-                                    "Una captura por diapositiva; los títulos y las instrucciones están en las notas del orador.",
-                                ),
+                                match app.prefs.export_options.slide_text {
+                                    SlideText::Notes => lang.pick(
+                                        "Une capture par diapositive ; les titres et les consignes sont dans les notes de l'orateur. Pour les écrire sur la diapositive : Options.",
+                                        "One screenshot per slide; the titles and the instructions are in the speaker notes. To write them on the slide: Options.",
+                                        "Una captura por diapositiva; los títulos y las instrucciones están en las notas del orador. Para escribirlos en la diapositiva: Opciones.",
+                                    ),
+                                    SlideText::Slide => lang.pick(
+                                        "Une capture par diapositive, avec le titre et les consignes en dessous (voir Options).",
+                                        "One screenshot per slide, with the title and the instructions under it (see Options).",
+                                        "Una captura por diapositiva, con el título y las instrucciones debajo (ver Opciones).",
+                                    ),
+                                    SlideText::Both => lang.pick(
+                                        "Une capture par diapositive ; le titre et les consignes en dessous, et dans les notes de l'orateur (voir Options).",
+                                        "One screenshot per slide; the title and the instructions under it, and in the speaker notes (see Options).",
+                                        "Una captura por diapositiva; el título y las instrucciones debajo, y en las notas del orador (ver Opciones).",
+                                    ),
+                                },
                             );
                             item(
                                 ui,

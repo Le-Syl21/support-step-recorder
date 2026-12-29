@@ -612,6 +612,172 @@ fn office_exports_are_complete_packages() {
     doc.close();
 }
 
+/// The place and the size of the shapes of a slide, in the order of the file:
+/// `[x, y, width, height]` in EMU. (The first frame of a slide is the one of
+/// its tree of shapes, which is empty.)
+fn frames(slide: &str) -> Vec<[u64; 4]> {
+    let number = |text: &str, name: &str| -> u64 {
+        let from = text.find(&format!("{name}=\"")).unwrap() + name.len() + 2;
+        text[from..].split('"').next().unwrap().parse().unwrap()
+    };
+    slide
+        .split("<a:off ")
+        .skip(2)
+        .map(|shape| {
+            let size = &shape[shape.find("<a:ext ").unwrap()..];
+            [
+                number(shape, "x"),
+                number(shape, "y"),
+                number(size, "cx"),
+                number(size, "cy"),
+            ]
+        })
+        .collect()
+}
+
+/// PowerPoint: the words of a step in the notes (as before), on the slide
+/// under its screenshot, or both. On the slide, the screenshot leaves them
+/// room, and a long text gets smaller letters instead of leaving the slide.
+#[test]
+fn powerpoint_puts_the_words_where_asked() {
+    use export::SlideText::{Both, Notes, Slide};
+    const SLIDE: [u64; 2] = [12_192_000, 6_858_000];
+    let scratch = Scratch::new("slide-text");
+    let mut doc = merged_guide(&scratch);
+    doc.set_guide_info("Network setup".into(), "Read this first.".into())
+        .unwrap();
+    let step = doc
+        .steps()
+        .iter()
+        .position(|s| s.screenshot.is_some())
+        .unwrap();
+    let id = doc.steps()[step].id.unwrap();
+    doc.set_title(id, Some("Open <Settings>".into())).unwrap();
+    doc.set_notes(id, "Use the gear icon.\n\nTop right.".into())
+        .unwrap();
+    let deck = |doc: &EditorDocument, slide_text| {
+        let options = export::ExportOptions {
+            slide_text,
+            ..Default::default()
+        };
+        export_as(
+            &scratch,
+            doc,
+            "words.pptx",
+            export::ExportFormat::PowerPoint,
+            &options,
+        )
+    };
+    let (slide_n, notes_n) = (
+        format!("ppt/slides/slide{}.xml", step + 2),
+        format!("ppt/notesSlides/notesSlide{}.xml", step + 2),
+    );
+
+    let mut pictures = Vec::new();
+    for place in [Notes, Slide, Both] {
+        let (on_slide, in_notes) = (place != Notes, place != Slide);
+        let file = deck(&doc, place);
+        let slide = member_text(&file, &slide_n);
+        let notes = member_text(&file, &notes_n);
+        for words in [
+            ">Use the gear icon.<",
+            ">Top right.<",
+            "Open &lt;Settings&gt;<",
+        ] {
+            assert_eq!(notes.contains(words), in_notes, "{place:?}: {words}");
+        }
+        for words in [">Use the gear icon.<", ">Top right.<"] {
+            assert_eq!(slide.contains(words), on_slide, "{place:?}: {words}");
+        }
+        assert_eq!(slide.contains("name=\"Instructions\""), on_slide);
+        // The title of the outline is there in every case, hidden by the picture.
+        assert!(slide.contains("name=\"Title\" hidden=\"1\""));
+        // The introduction of the guide follows, on the first slide.
+        let first = member_text(&file, "ppt/slides/slide1.xml");
+        let first_notes = member_text(&file, "ppt/notesSlides/notesSlide1.xml");
+        assert_eq!(first.contains(">Read this first.<"), on_slide);
+        assert_eq!(first_notes.contains(">Read this first.<"), in_notes);
+        // The notes open under the slide when they have something to say.
+        let view = member_text(&file, "ppt/viewProps.xml");
+        assert_eq!(view.contains("<p:restoredTop sz=\"70000\"/>"), in_notes);
+
+        // The hidden title, the picture over it, then the words.
+        let shapes = frames(&slide);
+        assert_eq!(shapes.len(), 2 + usize::from(on_slide));
+        let picture = shapes[1];
+        assert_eq!(shapes[0], picture, "the hidden title is under the picture");
+        if on_slide {
+            let words = shapes[2];
+            assert!(
+                words[1] >= picture[1] + picture[3],
+                "the words are under the picture"
+            );
+            assert!(words[0] + words[2] <= SLIDE[0] && words[1] + words[3] <= SLIDE[1]);
+        }
+        pictures.push(picture);
+    }
+    assert!(
+        pictures[1][3] < pictures[0][3],
+        "the picture leaves room to the words"
+    );
+    assert_eq!(pictures[1], pictures[2]);
+
+    // A page of instructions: smaller letters, and the picture keeps most of the slide.
+    let long = "Then read all of this before you go on, word after word. ".repeat(40);
+    doc.set_notes(id, long).unwrap();
+    let slide = member_text(&deck(&doc, Slide), &slide_n);
+    let shapes = frames(&slide);
+    assert!(slide.contains("sz=\"1000\"") && !slide.contains("sz=\"1800\""));
+    assert!(shapes[2][1] + shapes[2][3] <= SLIDE[1]);
+    assert!(
+        shapes[1][3] * 2 > SLIDE[1],
+        "the picture keeps most of the slide"
+    );
+
+    // A step without a picture: its title is the slide, the rest under it.
+    let typed = doc
+        .steps()
+        .iter()
+        .position(|s| s.screenshot.is_none())
+        .unwrap();
+    let id = doc.steps()[typed].id.unwrap();
+    doc.set_notes(id, "Without a typo.".into()).unwrap();
+    let slide = member_text(
+        &deck(&doc, Slide),
+        &format!("ppt/slides/slide{}.xml", typed + 2),
+    );
+    assert!(slide.contains(">Without a typo.<") && !slide.contains("hidden=\"1\""));
+    // The title, then the words under it, with the same margin over and under.
+    let shapes = frames(&slide);
+    assert_eq!(shapes.len(), 2);
+    assert!(shapes[1][1] >= shapes[0][1] + shapes[0][3]);
+    assert!(shapes[0][1].abs_diff(SLIDE[1] - shapes[1][1] - shapes[1][3]) <= 1);
+    assert_eq!(shapes[0][0], shapes[1][0]);
+    // Without words on the slide, the title stays where the layout puts it.
+    let slide = member_text(
+        &deck(&doc, Notes),
+        &format!("ppt/slides/slide{}.xml", typed + 2),
+    );
+    assert!(frames(&slide).is_empty());
+    doc.close();
+}
+
+/// Preferences written before an option existed still load, with its default.
+#[test]
+fn options_of_an_earlier_version_still_load() {
+    let old = r#"{"images":"jpeg","app_name":false,"window_size":true,"descriptions":true,"summary":false,"footer":true}"#;
+    let options: export::ExportOptions = serde_json::from_str(old).unwrap();
+    assert_eq!(options.images, export::ImageFormat::Jpeg);
+    assert!(!options.app_name && !options.summary);
+    assert_eq!(options.slide_text, export::SlideText::Notes);
+    let json = serde_json::to_string(&export::ExportOptions {
+        slide_text: export::SlideText::Both,
+        ..options
+    })
+    .unwrap();
+    assert!(json.contains(r#""slide_text":"both""#), "{json}");
+}
+
 /// The images of a ZIP and of a Markdown export, in the format asked for.
 #[test]
 fn images_are_exported_in_the_format_asked_for() {
@@ -671,6 +837,7 @@ fn the_options_leave_things_out() {
         descriptions: false,
         summary: false,
         footer: false,
+        slide_text: export::SlideText::Notes,
     };
     let all = export::ExportOptions::default();
     let texts = |options: &export::ExportOptions| -> Vec<String> {

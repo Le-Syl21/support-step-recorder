@@ -1,7 +1,9 @@
 //! Build sample data with dummy content: two v0.2.0-style recordings
 //! (`recording-alpha.zip`, `recording-beta.zip`) and the guide merged and
 //! edited from them (`master.ssrproj`, exported as `master.zip`, `master.pdf`,
-//! `master.docx`, `master.pptx` and `master.md` + `master_files/`).
+//! `master.docx`, `master.pptx` and `master.md` + `master_files/`; the
+//! PowerPoint also with its words on the slide, `master-on-slide.pptx` and
+//! `master-both.pptx`).
 //!
 //! ```bash
 //! cargo run -p support-step-recorder-core --example sample_guide -- out/
@@ -180,6 +182,30 @@ fn main() {
             &out.join(format!("master.{}", format.ext())),
             format,
             &export::ExportOptions::default(),
+            &Progress::new(),
+            Lang::En,
+        )
+        .unwrap();
+    }
+    // The words of the PowerPoint on the slide, one step with a page of them.
+    doc.set_notes(
+        ids[2],
+        "Printers are in the left column, under Devices.\n\n".to_owned()
+            + &"If the page is empty, wait for the list to load before you go on. ".repeat(12),
+    )
+    .unwrap();
+    for (name, slide_text) in [
+        ("master-on-slide.pptx", export::SlideText::Slide),
+        ("master-both.pptx", export::SlideText::Both),
+    ] {
+        export::export_guide_as(
+            &doc.snapshot(),
+            &out.join(name),
+            export::ExportFormat::PowerPoint,
+            &export::ExportOptions {
+                slide_text,
+                ..Default::default()
+            },
             &Progress::new(),
             Lang::En,
         )

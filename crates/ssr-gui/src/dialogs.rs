@@ -592,7 +592,7 @@ pub fn enlarged(app: &mut App, ctx: &egui::Context) {
 /// What an exported guide shows, and the format of its images. Kept in the
 /// preferences, for every format.
 pub fn export_options(app: &mut App, ctx: &egui::Context) {
-    use ssr_core::export::ImageFormat;
+    use ssr_core::export::{ImageFormat, SlideText};
     if !app.export_options_open {
         return;
     }
@@ -755,6 +755,79 @@ pub fn export_options(app: &mut App, ctx: &egui::Context) {
             ] {
                 ui.checkbox(value, label).on_hover_text(tip);
             }
+            ui.add_space(12.0);
+
+            widgets::eyebrow(
+                ui,
+                lang.pick(
+                    "PowerPoint : les titres et les consignes",
+                    "PowerPoint: the titles and the instructions",
+                    "PowerPoint: los títulos y las instrucciones",
+                ),
+            );
+            ui.add_space(4.0);
+            let segs = [
+                (
+                    lang.pick("Dans les notes", "In the notes", "En las notas"),
+                    lang.pick(
+                        "La diapositive montre la capture seule ; l'orateur lit le reste dans ses notes",
+                        "The slide shows the screenshot alone; the presenter reads the rest in the notes",
+                        "La diapositiva muestra solo la captura; el orador lee el resto en sus notas",
+                    ),
+                ),
+                (
+                    lang.pick("Sur la diapositive", "On the slide", "En la diapositiva"),
+                    lang.pick(
+                        "Sous la capture : un fichier à envoyer, qui se lit sans orateur",
+                        "Under the screenshot: a file to send, read without a presenter",
+                        "Bajo la captura: un archivo para enviar, que se lee sin orador",
+                    ),
+                ),
+                (
+                    lang.pick("Les deux", "Both", "Ambos"),
+                    lang.pick(
+                        "Sur la diapositive et dans les notes",
+                        "On the slide and in the notes",
+                        "En la diapositiva y en las notas",
+                    ),
+                ),
+            ]
+            .map(|(label, tip)| widgets::Seg {
+                icon: None,
+                label: Some(label),
+                tip,
+            });
+            let selected = SlideText::ALL
+                .iter()
+                .position(|s| *s == options.slide_text)
+                .unwrap_or(0);
+            if let Some(i) = widgets::segmented(ui, &segs, selected) {
+                options.slide_text = SlideText::ALL[i];
+            }
+            ui.add(
+                egui::Label::new(
+                    RichText::new(match options.slide_text {
+                        SlideText::Notes => lang.pick(
+                            "Une capture par diapositive, aussi grande que possible. Le titre de l'étape et vos consignes sont dans les notes de l'orateur, que PowerPoint affiche sous la diapositive.",
+                            "One screenshot per slide, as large as it fits. The title of the step and your instructions are in the speaker notes, which PowerPoint shows under the slide.",
+                            "Una captura por diapositiva, lo más grande posible. El título del paso y tus instrucciones están en las notas del orador, que PowerPoint muestra bajo la diapositiva.",
+                        ),
+                        SlideText::Slide => lang.pick(
+                            "Le titre de l'étape et vos consignes sont écrits sous la capture, sur la diapositive : le fichier se lit seul, comme un mode d'emploi. Un long texte est écrit plus petit.",
+                            "The title of the step and your instructions are written under the screenshot, on the slide: the file reads by itself, like a manual. A long text is set smaller.",
+                            "El título del paso y tus instrucciones se escriben bajo la captura, en la diapositiva: el archivo se lee solo, como un manual. Un texto largo se escribe más pequeño.",
+                        ),
+                        SlideText::Both => lang.pick(
+                            "Le titre de l'étape et vos consignes sont sous la capture, sur la diapositive, et aussi dans les notes de l'orateur.",
+                            "The title of the step and your instructions are under the screenshot, on the slide, and in the speaker notes as well.",
+                            "El título del paso y tus instrucciones están bajo la captura, en la diapositiva, y también en las notas del orador.",
+                        ),
+                    })
+                    .size(theme::SIZE_SMALL)
+                    .color(p.text_muted),
+                )
+                .wrap(),
+            );
             ui.add_space(6.0);
             ui.add(
                 egui::Label::new(

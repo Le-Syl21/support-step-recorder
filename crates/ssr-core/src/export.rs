@@ -133,8 +133,8 @@ pub enum ExportFormat {
     Pdf,
     /// A Word document (.docx).
     Word,
-    /// A PowerPoint presentation (.pptx): one screenshot per slide, the rest
-    /// in the speaker notes.
+    /// A PowerPoint presentation (.pptx): one screenshot per slide, the words
+    /// in the speaker notes, on the slide or both (see [`SlideText`]).
     PowerPoint,
     /// `name.md` plus its images in a `name_files/` folder next to it.
     Markdown,
@@ -215,6 +215,34 @@ impl ImageFormat {
     }
 }
 
+/// Where the words of a step go in a PowerPoint presentation: its title, the
+/// window it happened in and its instructions.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SlideText {
+    /// In the speaker notes: the slide is the screenshot alone, for someone
+    /// who presents the guide.
+    #[default]
+    Notes,
+    /// On the slide, under the screenshot: a file that is read without anyone
+    /// presenting it.
+    Slide,
+    /// On the slide and in the notes.
+    Both,
+}
+
+impl SlideText {
+    pub const ALL: [SlideText; 3] = [SlideText::Notes, SlideText::Slide, SlideText::Both];
+
+    pub(crate) fn on_slide(self) -> bool {
+        self != SlideText::Notes
+    }
+
+    pub(crate) fn in_notes(self) -> bool {
+        self != SlideText::Slide
+    }
+}
+
 /// What an exported guide shows. Titles and instructions written by hand are
 /// always there; so is everything in the `steps.json` of the ZIP, which is
 /// what the application opens again.
@@ -232,6 +260,8 @@ pub struct ExportOptions {
     pub summary: bool,
     /// The page footer (PDF, Word).
     pub footer: bool,
+    /// Where the words go in a PowerPoint presentation.
+    pub slide_text: SlideText,
 }
 
 impl Default for ExportOptions {
@@ -243,6 +273,7 @@ impl Default for ExportOptions {
             descriptions: true,
             summary: true,
             footer: true,
+            slide_text: SlideText::default(),
         }
     }
 }
