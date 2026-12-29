@@ -103,7 +103,12 @@ impl StepRow {
                 .to_string();
         }
         match &self.action {
-            Action::Click { button, phase, .. } => click_title(*button, *phase, lang),
+            Action::Click {
+                button,
+                phase,
+                modifiers,
+                ..
+            } => click_title(*button, modifiers, *phase, lang),
             Action::Text { .. } => lang
                 .pick("Saisie au clavier", "Typing", "Escritura con el teclado")
                 .to_string(),

@@ -175,6 +175,8 @@ fn keycode(code: u16) -> Option<Keycode> {
         96 => NumpadEnter,
         97 => RControl,
         100 => RAlt,
+        125 => LMeta,
+        126 => RMeta,
         _ => return None,
     })
 }

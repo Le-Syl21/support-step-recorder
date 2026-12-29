@@ -9,7 +9,7 @@ use std::thread::JoinHandle;
 use crate::capture::Screen;
 use crate::i18n::Lang;
 use crate::input::{self, Button, InputEvent, InputHandle, Keycode};
-use crate::model::ClickPhase;
+use crate::model::{ClickPhase, Modifier};
 use crate::progress::Progress;
 use crate::session::Session;
 use crate::text;
@@ -238,6 +238,10 @@ fn on_key_down(session: &Arc<Mutex<Session>>, key: Keycode) {
     if !s.recording {
         return;
     }
+    // Held for the next click (Ctrl + click); Shift also makes capitals.
+    if let Some(modifier) = Modifier::of(&key) {
+        s.hold(modifier, true);
+    }
     if text::is_shift(&key) {
         s.shift_down = true;
         return;
@@ -248,10 +252,13 @@ fn on_key_down(session: &Arc<Mutex<Session>>, key: Keycode) {
 }
 
 fn on_key_up(session: &Arc<Mutex<Session>>, key: Keycode) {
-    if !text::is_shift(&key) {
+    let Ok(mut s) = session.lock() else {
         return;
+    };
+    if let Some(modifier) = Modifier::of(&key) {
+        s.hold(modifier, false);
     }
-    if let Ok(mut s) = session.lock() {
+    if text::is_shift(&key) {
         s.shift_down = false;
     }
 }
@@ -259,6 +266,45 @@ fn on_key_up(session: &Arc<Mutex<Session>>, key: Keycode) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Ctrl and Shift held, a letter typed, a click, then the keys let go.
+    #[test]
+    fn the_keys_held_go_with_the_click_and_shift_still_types_capitals() {
+        use crate::model::Action;
+        let dir = std::env::temp_dir().join(format!("ssr-held-{}", std::process::id()));
+        let session = Arc::new(Mutex::new(Session::new(&dir, Lang::En).unwrap()));
+        for key in [Keycode::RControl, Keycode::LShift, Keycode::A] {
+            on_key_down(&session, key);
+        }
+        on_key_up(&session, Keycode::A);
+        let held = |s: &Session| s.held.clone();
+        assert_eq!(
+            held(&session.lock().unwrap()),
+            [Modifier::Ctrl, Modifier::Shift]
+        );
+        {
+            let mut s = session.lock().unwrap();
+            s.record_click(crate::input::Button::Left, None, Some((1, 2)), None, None);
+            // The capital typed before the click, then the click with its keys.
+            assert!(matches!(&s.steps[0].action, Action::Text { content } if content == "A"));
+            assert!(matches!(
+                &s.steps[1].action,
+                Action::Click { modifiers, .. } if modifiers == &[Modifier::Ctrl, Modifier::Shift]
+            ));
+        }
+        on_key_up(&session, Keycode::LShift);
+        on_key_up(&session, Keycode::RControl);
+        on_key_down(&session, Keycode::B);
+        let mut s = session.lock().unwrap();
+        assert!(s.held.is_empty() && !s.shift_down);
+        s.record_click(crate::input::Button::Left, None, Some((1, 2)), None, None);
+        assert!(matches!(&s.steps[2].action, Action::Text { content } if content == "b"));
+        assert!(
+            matches!(&s.steps[3].action, Action::Click { modifiers, .. } if modifiers.is_empty())
+        );
+        drop(s);
+        let _ = std::fs::remove_dir_all(dir);
+    }
 
     #[test]
     fn each_moment_records_its_half_of_a_click() {

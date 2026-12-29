@@ -153,3 +153,85 @@ fn text_belongs_to_the_window_it_was_typed_in() {
     );
     let _ = fs::remove_dir_all(&dir);
 }
+
+/// Ctrl + click: the keys held are in the step, in its title in the three
+/// languages, and in its JSON; a guide made before knew nothing of them.
+#[test]
+fn a_click_says_the_keys_held() {
+    use ssr_core::Modifier::{Cmd, Ctrl, Shift};
+    let dir = unique_dir("held");
+    let mut session = Session::new(&dir, Lang::En).unwrap();
+    session.record_click(Button::Left, None, Some((1, 2)), None, None);
+    session.hold(Shift, true);
+    session.hold(Ctrl, true);
+    session.hold(Ctrl, true);
+    session.record_click(Button::Left, None, Some((1, 2)), None, None);
+    session.hold(Shift, false);
+    session.record_click(
+        Button::Right,
+        Some(ssr_core::ClickPhase::Press),
+        Some((1, 2)),
+        None,
+        None,
+    );
+    session.hold(Ctrl, false);
+    session.hold(Cmd, true);
+    session.record_click(Button::Left, None, Some((1, 2)), None, None);
+
+    let titles =
+        |lang| -> Vec<String> { session.steps.iter().map(|s| s.auto_title(lang)).collect() };
+    assert_eq!(
+        titles(Lang::En),
+        [
+            "Left click on the active window",
+            "Ctrl + Shift + left click on the active window",
+            "Ctrl + right click (pressed) on the active window",
+            "Cmd + left click on the active window",
+        ]
+    );
+    assert_eq!(
+        titles(Lang::Fr)[1..3],
+        [
+            "Ctrl + Maj + clic gauche sur la fenêtre active",
+            "Ctrl + clic droit (appui) sur la fenêtre active",
+        ]
+    );
+    assert_eq!(
+        titles(Lang::Es)[1],
+        "Ctrl + Mayús + clic izquierdo en la ventana activa"
+    );
+    // What was built at the recording, in its language, says it too.
+    assert_eq!(session.steps[1].description, titles(Lang::En)[1]);
+
+    let json = serde_json::to_string(&session.steps).unwrap();
+    assert_eq!(json.matches("\"modifiers\"").count(), 3);
+    assert!(json.contains(r#""modifiers":["ctrl","shift"]"#));
+    let back: Vec<ssr_core::Step> = serde_json::from_str(&json).unwrap();
+    assert_eq!(back[1].auto_title(Lang::En), titles(Lang::En)[1]);
+
+    // A step of an earlier version: no keys, the same title as before.
+    let old = r#"{"index":1,"timestamp_ms":1,"elapsed_ms":1,"action":{"type":"click","button":"left","x":1,"y":2},"description":"x"}"#;
+    let old: ssr_core::Step = serde_json::from_str(old).unwrap();
+    assert_eq!(old.auto_title(Lang::En), "Left click on the active window");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// Each system has its own names for the same keys.
+#[test]
+fn modifier_keys_are_known_left_and_right() {
+    use ssr_core::Modifier;
+    assert_eq!(Modifier::of(&Keycode::LControl), Some(Modifier::Ctrl));
+    assert_eq!(Modifier::of(&Keycode::RControl), Some(Modifier::Ctrl));
+    assert_eq!(Modifier::of(&Keycode::RShift), Some(Modifier::Shift));
+    assert_eq!(Modifier::of(&Keycode::RAlt), Some(Modifier::Alt));
+    assert_eq!(Modifier::of(&Keycode::ROption), Some(Modifier::Option));
+    assert_eq!(Modifier::of(&Keycode::Command), Some(Modifier::Cmd));
+    let meta = if cfg!(target_os = "windows") {
+        Modifier::Win
+    } else {
+        Modifier::Super
+    };
+    assert_eq!(Modifier::of(&Keycode::LMeta), Some(meta));
+    assert_eq!(Modifier::of(&Keycode::A), None);
+    assert_eq!(Modifier::of(&Keycode::F9), None);
+}

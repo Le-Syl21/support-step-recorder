@@ -1070,6 +1070,7 @@ fn metadata(ui: &mut egui::Ui, row: &StepRow, lang: Lang, grid: Option<usize>) {
             rel_x,
             rel_y,
             phase,
+            modifiers,
         } => {
             items.push((
                 Icon::Mouse,
@@ -1090,6 +1091,13 @@ fn metadata(ui: &mut egui::Ui, row: &StepRow, lang: Lang, grid: Option<usize>) {
                 lang.pick("Bouton", "Button", "Botón"),
                 button.label(lang),
             ));
+            if !modifiers.is_empty() {
+                items.push((
+                    Icon::Keyboard,
+                    lang.pick("Touches tenues", "Keys held", "Teclas pulsadas"),
+                    ssr_core::model::modifiers_label(modifiers, lang),
+                ));
+            }
             let pos = match (x.zip(*y), rel_x.zip(*rel_y)) {
                 (Some((x, y)), Some((rx, ry))) => format!(
                     "{x}, {y} {}\n{rx}, {ry} {}",

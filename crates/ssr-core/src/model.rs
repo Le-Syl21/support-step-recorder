@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::i18n::Lang;
-use crate::input::Button;
+use crate::input::{Button, Keycode};
 
 /// Informations sur la fenêtre active au moment d'une action.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -27,6 +27,60 @@ pub enum ClickPhase {
     Release,
 }
 
+/// A key held during a click, under the name the keyboard of the recording
+/// gives it: a guide recorded on a Mac says "Cmd" wherever it is read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Modifier {
+    Ctrl,
+    Alt,
+    /// The Alt of a Mac.
+    Option,
+    Shift,
+    /// The Windows key.
+    Win,
+    /// The Command key of a Mac.
+    Cmd,
+    /// The Windows key, under Linux.
+    Super,
+}
+
+impl Modifier {
+    /// The modifier a key is, if it is one. Left and right are the same.
+    pub fn of(key: &Keycode) -> Option<Self> {
+        use Keycode::*;
+        Some(match key {
+            LControl | RControl => Self::Ctrl,
+            LShift | RShift => Self::Shift,
+            LAlt | RAlt => Self::Alt,
+            LOption | ROption => Self::Option,
+            Command | RCommand => Self::Cmd,
+            LMeta | RMeta if cfg!(target_os = "windows") => Self::Win,
+            LMeta | RMeta => Self::Super,
+            _ => return None,
+        })
+    }
+
+    /// As it is written on the key.
+    pub fn label(self, lang: Lang) -> &'static str {
+        match self {
+            Self::Ctrl => "Ctrl",
+            Self::Alt => "Alt",
+            Self::Option => lang.pick("Option", "Option", "Opción"),
+            Self::Shift => lang.pick("Maj", "Shift", "Mayús"),
+            Self::Win => "Win",
+            Self::Cmd => "Cmd",
+            Self::Super => "Super",
+        }
+    }
+}
+
+/// "Ctrl + Maj", or nothing.
+pub fn modifiers_label(modifiers: &[Modifier], lang: Lang) -> String {
+    let held: Vec<&str> = modifiers.iter().map(|m| m.label(lang)).collect();
+    held.join(" + ")
+}
+
 /// Nature d'une étape enregistrée.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -46,6 +100,10 @@ pub enum Action {
         /// Absent when the step stands for the whole click.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         phase: Option<ClickPhase>,
+        /// The keys held during the click (Ctrl + click), in the order of
+        /// [`Modifier`]. Absent when there is none.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        modifiers: Vec<Modifier>,
     },
     /// Texte saisi au clavier (agrégé entre deux clics).
     Text { content: String },
@@ -195,8 +253,13 @@ impl Step {
             });
 
         match action {
-            Action::Click { button, phase, .. } => {
-                let click = click_title(*button, *phase, lang);
+            Action::Click {
+                button,
+                phase,
+                modifiers,
+                ..
+            } => {
+                let click = click_title(*button, modifiers, *phase, lang);
                 match lang {
                     Lang::Fr => format!("{click} sur {target}"),
                     Lang::En => format!("{click} on {target}"),
@@ -216,12 +279,22 @@ impl Step {
 }
 
 /// "Left click", or "Left click (pressed)" and "Left click (released)" when
-/// both halves are recorded.
-pub fn click_title(button: Button, phase: Option<ClickPhase>, lang: Lang) -> String {
+/// both halves are recorded. With keys held: "Ctrl + left click".
+pub fn click_title(
+    button: Button,
+    modifiers: &[Modifier],
+    phase: Option<ClickPhase>,
+    lang: Lang,
+) -> String {
     let b = button.label(lang);
     let click = match lang {
-        Lang::Fr | Lang::Es => format!("Clic {b}"),
-        Lang::En => format!("{} click", capitalize(&b)),
+        Lang::Fr | Lang::Es => format!("clic {b}"),
+        Lang::En => format!("{b} click"),
+    };
+    let click = if modifiers.is_empty() {
+        capitalize(&click)
+    } else {
+        format!("{} + {click}", modifiers_label(modifiers, lang))
     };
     let half = match phase {
         None => return click,

@@ -45,7 +45,7 @@ pub mod writer;
 pub use editor::{EditKind, EditorDocument, GuideSnapshot};
 pub use i18n::Lang;
 pub use input::{Button, InputBackend, InputEvent};
-pub use model::{Action, ClickPhase, Step, StepKind, StepSource, WindowInfo};
+pub use model::{Action, ClickPhase, Modifier, Step, StepKind, StepSource, WindowInfo};
 pub use permissions::Permissions;
 pub use progress::Progress;
 pub use recorder::{CaptureMoment, Recorder};

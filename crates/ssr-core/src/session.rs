@@ -6,7 +6,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use chrono::{DateTime, Local};
 
-use crate::model::{Action, ClickPhase, Step, WindowInfo};
+use crate::model::{Action, ClickPhase, Modifier, Step, WindowInfo};
 use crate::text::KeyToken;
 
 /// Une session d'enregistrement vivante.
@@ -21,6 +21,9 @@ pub struct Session {
     pub recording: bool,
     /// État de la touche Maj (suivi pour la casse du texte saisi).
     pub shift_down: bool,
+    /// The modifier keys held now, in the order of [`Modifier`]: the next
+    /// click is made with them.
+    pub held: Vec<Modifier>,
     /// Langue dans laquelle les descriptions d'étapes sont construites.
     pub lang: crate::i18n::Lang,
 
@@ -42,12 +45,22 @@ impl Session {
             steps: Vec::new(),
             recording: true,
             shift_down: false,
+            held: Vec::new(),
             lang,
             start_ms: now_ms(),
             pending_text: String::new(),
             clicked_window: None,
             screenshot_counter: 0,
         })
+    }
+
+    /// A modifier key goes down, or up.
+    pub fn hold(&mut self, modifier: Modifier, down: bool) {
+        self.held.retain(|m| *m != modifier);
+        if down {
+            self.held.push(modifier);
+            self.held.sort();
+        }
     }
 
     /// Applique un jeton clavier au tampon de texte courant.
@@ -101,6 +114,7 @@ impl Session {
                 rel_x: Some(rel_x),
                 rel_y: Some(rel_y),
                 phase,
+                modifiers: self.held.clone(),
             },
             None => Action::Click {
                 button,
@@ -109,6 +123,7 @@ impl Session {
                 rel_x: None,
                 rel_y: None,
                 phase,
+                modifiers: self.held.clone(),
             },
         };
         self.push_step(action, window, screenshot);
