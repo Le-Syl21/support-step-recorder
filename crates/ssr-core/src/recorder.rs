@@ -525,7 +525,10 @@ mod tests {
             })
             .collect();
         assert_eq!(kinds, ["typed a", "screenshot", "typed b", "screenshot"]);
-        assert_eq!(steps[1].description, "Screenshot of the active window");
+        // (of the window in front where the tests run on a desktop, of "the
+        // active window" where there is none)
+        let description = &steps[1].description;
+        assert!(description.starts_with("Screenshot of "), "{description}");
         for step in [&steps[1], &steps[3]] {
             let picture = dir.join(step.screenshot.as_ref().expect("a picture"));
             assert!(picture.is_file(), "{} is written", picture.display());
