@@ -251,8 +251,8 @@ checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
 
 [[package]]
 name = "app-update"
-version = "0.1.0"
-source = "git+https://github.com/Le-Syl21/app-update#1c5aa485cb023023087f45e000768a635dd9a3a6"
+version = "0.1.1"
+source = "git+https://github.com/Le-Syl21/app-update#e40aee29dfa4090c57f1afcc58a20b39136c5e8f"
 dependencies = [
  "flate2",
  "semver",
@@ -4979,7 +4979,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix 1.1.6",
  "windows-sys 0.61.2",
