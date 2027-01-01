@@ -10,7 +10,7 @@ repository = "https://github.com/Le-Syl21/support-step-recorder"
 
 [workspace.dependencies]
 device_query = "4.0"
-xcap = "0.9"
+xcap = "0.11"
 webp = "0.3"
 image = "0.25"
 serde = { version = "1", features = ["derive"] }
