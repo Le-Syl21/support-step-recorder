@@ -45,7 +45,7 @@ pollster = "1"
 windows-capture = "2"
 # Which window a click lands on, the copy of the screen, and the capture key
 # kept from the application in front.
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
 
 # Capture par-fenêtre native macOS via ScreenCaptureKit.
 # La feature `macos_14_0` active `SCScreenshotManager` (l'API one-shot).
